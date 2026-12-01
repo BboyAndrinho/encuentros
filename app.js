@@ -216,6 +216,8 @@ function completar(d) {
   d.personajes ||= [];
   d.encuentros ||= [];
   d.ajustes ||= { pantalla: true };
+  d.gruposPJ ||= [];
+  d.gruposEnc ||= [];
   // En el perfil, sumar el BC a la iniciativa depende solo de la dote Alerta
   for (const pj of d.personajes) pj.iniBC = !!pj.alerta;
   return d;
@@ -727,15 +729,17 @@ window.addEventListener('hashchange', render);
 const VISTAS = {};
 
 VISTAS.encuentros = () => {
-  const lista = E.encuentros.slice().sort((a, b) => (b.mod || 0) - (a.mod || 0));
-  const html = `<button class="btn primario ancho" data-a="nuevoEncuentro">${ic(IC.mas)} Nuevo encuentro</button>
-  ${lista.length ? lista.map(enc => {
+  const lista = E.encuentros.slice().sort((a, b) => (b.mod || 0) - (a.mod || 0)), sueltos = lista.filter(enc => !grupoDe('enc', enc));
+  const fila = enc => {
     const npj = enc.participantes.filter(p => p.tipo === 'pj').length;
     const nen = enc.participantes.length - npj;
     return `<a class="tarjeta" href="#/${enc.combate ? 'combate' : 'encuentro'}/${enc.id}">
       <div class="tit">${esc(enc.nombre)}</div>
       <div class="sub">${npj} jugador${npj === 1 ? '' : 'es'} · ${nen} criatura${nen === 1 ? '' : 's'} ${enc.combate ? `<span class="etq viva">En combate · asalto ${enc.combate.asalto}</span>` : ''}</div></a>`;
-  }).join('') : `<p class="vacio">Aún no tienes encuentros.<br>Crea uno, añade a tus jugadores y a los monstruos, ¡y a luchar!</p>`}
+  };
+  const html = `<button class="btn primario ancho" data-a="nuevoEncuentro">${ic(IC.mas)} Nuevo encuentro</button>
+  ${htmlCabGrupos('enc')}${htmlGrupos('enc', fila)}
+  ${sueltos.length ? htmlSinGrupo('enc') + sueltos.map(fila).join('') : lista.length ? '' : `<p class="vacio">Aún no tienes encuentros.<br>Crea uno, añade a tus jugadores y a los monstruos, ¡y a luchar!</p>`}
   ${!E.personajes.length ? `<a class="tarjeta" href="#/personajes"><div class="tit">Consejo: guarda primero a tus jugadores</div><div class="sub">En la pestaña Personajes crea sus perfiles para añadirlos a cualquier encuentro con un toque.</div></a>` : ''}`;
   return { titulo: 'Encuentros', html, acciones: `<a class="icono" href="#/ajustes" aria-label="Ajustes">${ic(IC.ajustes)}</a>` };
 };
@@ -840,15 +844,16 @@ VISTAS.combate = id => {
 };
 
 VISTAS.personajes = () => {
-  const lista = E.personajes.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  const lista = GR.pj.ordenar(E.personajes), sueltos = lista.filter(pj => !grupoDe('pj', pj));
+  const fila = pj => `<a class="fila" href="#/${clasePJ(pj) ? 'hoja' : 'personaje'}/${pj.id}"><div class="f-txt"><div class="f-tit">${esc(pj.nombre)}</div>
+    <div class="f-sub">${esc([pj.clase, 'nivel ' + (pj.nivel || 1), pj.jugador && 'jugado por ' + pj.jugador].filter(Boolean).join(' · '))}</div></div>
+    <div class="f-vd">CA ${pj.ca ?? '—'} · PG ${pj.pgMax ?? '—'}</div></a>`;
   const html = `<button class="btn primario ancho" data-a="crearPJ">${ic(IC.mas)} ${E.borradorPJ && (E.borradorPJ.clase || E.borradorPJ.paso) ? 'Seguir creando personaje' : 'Crear personaje paso a paso'}</button>
   <button class="btn ancho peq" data-a="nuevoPJ" style="margin-top:0">Perfil rápido (solo datos de combate)</button>
-  ${lista.length ? `<div class="lista">${lista.map(pj => `<a class="fila" href="#/${clasePJ(pj) ? 'hoja' : 'personaje'}/${pj.id}"><div class="f-txt"><div class="f-tit">${esc(pj.nombre)}</div>
-    <div class="f-sub">${esc([pj.clase, 'nivel ' + (pj.nivel || 1), pj.jugador && 'jugado por ' + pj.jugador].filter(Boolean).join(' · '))}</div></div>
-    <div class="f-vd">CA ${pj.ca ?? '—'} · PG ${pj.pgMax ?? '—'}</div></a>`).join('')}</div>`
+  ${lista.length ? `${htmlCabGrupos('pj')}${htmlGrupos('pj', fila)}${sueltos.length ? `${htmlSinGrupo('pj')}<div class="lista">${sueltos.map(fila).join('')}</div>` : ''}`
     : `<p class="vacio">Crea un perfil para cada jugador de tu mesa.<br>Luego podrás añadirlos a cualquier encuentro.</p>`}
-  ${lista.length ? `<section class="bloque"><h2 style="font-size:1rem;margin:0 0 4px">Descansos del grupo</h2>
-    <p class="nota" style="margin-top:0">Recupera los espacios de conjuro y recursos de todos los personajes. Los PG se gestionan en cada encuentro.</p>
+  ${lista.length ? `<section class="bloque"><h2 style="font-size:1rem;margin:0 0 4px">${E.gruposPJ.length ? 'Descansos de todos los personajes' : 'Descansos del grupo'}</h2>
+    <p class="nota" style="margin-top:0">Recupera los espacios de conjuro y recursos de todos los personajes${E.gruposPJ.length ? ', estén o no en un grupo' : ''}. Los PG se gestionan en cada encuentro.</p>
     <div class="botonera"><button class="btn peq" data-a="descanso" data-tipo="corto">Descanso corto</button><button class="btn peq" data-a="descanso" data-tipo="largo">Descanso largo</button></div></section>` : ''}`;
   return { titulo: 'Personajes', html };
 };
@@ -1394,6 +1399,7 @@ function hojaAnadirPJs() {
   const ya = new Set(enc.participantes.filter(p => p.tipo === 'pj').map(p => p.ref));
   const lista = E.personajes.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
   const h = abrirHoja(() => `<div class="hp-cab"><div><h3>Añadir jugadores</h3></div><button class="icono" data-a="cerrarHoja" aria-label="Cerrar">${ic(IC.cerrar)}</button></div>
+    ${lista.length && E.gruposPJ.some(g => miembrosGrupo('pj', g).length) ? `<p class="nota" style="margin-top:0">Marcar solo a los de un grupo:</p><div class="chips" style="margin-bottom:12px">${E.gruposPJ.filter(g => miembrosGrupo('pj', g).length).map(g => `<button class="chip" data-a="selGrupoPJ" data-g="${g.id}">${esc(nombreGrupo(g))}</button>`).join('')}</div><p class="nota" style="margin-top:0">Personajes:</p>` : ''}
     ${lista.length ? `<div class="chips">${lista.map(pj => `<button class="chip ${ya.has(pj.id) ? '' : 'on'}" data-a="selChip" data-id="${pj.id}" ${ya.has(pj.id) ? 'disabled title="Ya está en el encuentro"' : ''}>${esc(pj.nombre)}${ya.has(pj.id) ? ' ✓' : ''}</button>`).join('')}</div>
       <button class="btn primario ancho" data-a="pjsOk" style="margin-top:14px">Añadir seleccionados</button>`
       : `<p class="vacio">No tienes personajes guardados.</p><button class="btn primario ancho" data-a="ir" data-h="#/personajes">Ir a Personajes</button>`}`, { fija: true });
@@ -1562,8 +1568,9 @@ A.selChip = el => el.classList.toggle('on');
 A.toggleOn = el => el.classList.toggle('on');
 
 // --- Encuentros
-A.nuevoEncuentro = () => {
+A.nuevoEncuentro = el => {
   const enc = { id: uid(), nombre: `Encuentro ${E.encuentros.length + 1}`, participantes: [], combate: null, notas: '', mod: Date.now() };
+  if (el && el.dataset.g && grupoPorId('enc', el.dataset.g)) enc.grupo = el.dataset.g;
   E.encuentros.push(enc); guardar();
   navegar('#/encuentro/' + enc.id);
 };
@@ -1961,10 +1968,10 @@ A.recDescanso = el => {
   toast(`${r.nombre}: se recupera con ${r.descanso === 'corto' ? 'un descanso corto o largo' : 'un descanso largo'}`);
 };
 A.descanso = async el => {
-  const tipo = el.dataset.tipo; const todos = !el.dataset.pj;
-  const pjs = todos ? E.personajes : [pjPorId(el.dataset.pj)].filter(Boolean);
+  const tipo = el.dataset.tipo; const g = el.dataset.g && grupoPorId('pj', el.dataset.g); const todos = !el.dataset.pj && !g;
+  const pjs = g ? miembrosGrupo('pj', g) : todos ? E.personajes : [pjPorId(el.dataset.pj)].filter(Boolean);
   if (!pjs.length) return;
-  const quien = todos ? 'todo el grupo' : pjs[0].nombre;
+  const quien = g ? `el grupo «${nombreGrupo(g)}» (${pjs.map(x => x.nombre).join(', ')})` : todos ? (E.gruposPJ.length ? 'todos los personajes' : 'todo el grupo') : pjs[0].nombre;
   const que = tipo === 'largo' ? 'todos los espacios de conjuro y recursos' : 'la Magia del pacto y los recursos de descanso corto (algunos, como Tomar aliento, solo un uso)';
   const ok = await preguntar(`¿Descanso ${tipo} para ${esc(quien)}? Se recuperan ${que}.`, [{ t: `Descanso ${tipo}`, v: true, clase: 'primario' }, { t: 'Cancelar' }]);
   if (!ok) return;
@@ -4118,6 +4125,88 @@ C.importar = el => {
   };
   lector.readAsText(f);
   el.value = '';
+};
+
+// ============ Grupos de personajes y de encuentros ============
+// E.gruposPJ y E.gruposEnc: [{ id, nombre, cerrado }]. Cada personaje o encuentro está como mucho en
+// un grupo (su campo .grupo). Lo que no tiene grupo sale debajo, en la lista de siempre.
+const GR = {
+  pj: { lista: () => E.gruposPJ, items: () => E.personajes, nombre: 'personajes', ordenar: l => l.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')) },
+  enc: { lista: () => E.gruposEnc, items: () => E.encuentros, nombre: 'encuentros', ordenar: l => l.slice() } // en un grupo, por orden de creación
+};
+const grupoPorId = (t, id) => GR[t].lista().find(g => g.id === id);
+const grupoDe = (t, x) => x.grupo ? grupoPorId(t, x.grupo) : null;
+const miembrosGrupo = (t, g) => GR[t].items().filter(x => x.grupo === g.id);
+const nombreGrupo = g => g.nombre.trim() || 'Grupo sin nombre';
+function htmlCabGrupos(t) {
+  return `<div class="bloque-cab grupos-cab"><h2>${GR[t].lista().length ? 'Grupos' : ''}</h2><button class="btn peq" data-a="nuevoGrupo" data-t="${t}">${ic(IC.mas)} Nuevo grupo</button></div>`;
+}
+function htmlGrupos(t, fila) {
+  return GR[t].lista().map(g => {
+    const m = GR[t].ordenar(miembrosGrupo(t, g));
+    const contenido = !m.length ? `<p class="vacio" style="padding:6px 4px 10px">Grupo vacío. Toca el lápiz para añadir ${GR[t].nombre}${t === 'enc' ? ' o crea uno nuevo aquí' : ''}.</p>`
+      : t === 'pj' ? `<div class="lista">${m.map(fila).join('')}</div>` : m.map(fila).join('');
+    const botones = t === 'pj'
+      ? (m.length ? `<button class="btn peq" data-a="descanso" data-tipo="corto" data-g="${g.id}">Descanso corto</button><button class="btn peq" data-a="descanso" data-tipo="largo" data-g="${g.id}">Descanso largo</button>` : '')
+      : `<button class="btn peq" data-a="nuevoEncuentro" data-g="${g.id}">${ic(IC.mas)} Nuevo encuentro aquí</button>`;
+    return `<details class="grupo" data-g="${g.id}" ${g.cerrado ? '' : 'open'}><summary><span class="g-nom">${esc(nombreGrupo(g))}</span><span class="cuenta">${m.length}</span>
+      <button class="icono peq" data-a="editarGrupo" data-t="${t}" data-g="${g.id}" aria-label="Editar el grupo">${ic(IC.editar)}</button></summary>
+      ${contenido}${botones ? `<div class="botonera">${botones}</div>` : ''}</details>`;
+  }).join('');
+}
+const htmlSinGrupo = t => GR[t].lista().length ? '<h2 class="sin-grupo">Sin grupo</h2>' : '';
+// Ventana de un grupo: nombre, quién está dentro y borrar
+function hojaGrupo(t, gid, nuevo) {
+  abrirHoja(() => {
+    const g = grupoPorId(t, gid); if (!g) return null;
+    const todos = GR[t].items().slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+    return `<div class="hp-cab"><div><h3>Grupo de ${GR[t].nombre}</h3></div><button class="icono" data-a="cerrarHoja" aria-label="Cerrar">${ic(IC.cerrar)}</button></div>
+      <label class="campo"><span>Nombre del grupo</span><input data-in="grupoNombre" data-t="${t}" data-g="${g.id}" value="${esc(g.nombre)}" placeholder="${t === 'pj' ? 'Por ejemplo, el one shot del sábado' : 'Por ejemplo, Sesión 1'}"></label>
+      <h3 class="sub-tit">${t === 'pj' ? 'Personajes de este grupo' : 'Encuentros de este grupo'}</h3>
+      ${todos.length ? `<div class="lista">${todos.map(x => {
+        const otro = grupoDe(t, x), en = x.grupo === g.id;
+        return `<label class="fila"><input type="checkbox" class="marca-grupo" data-ch="grupoMiembro" data-t="${t}" data-g="${g.id}" data-id="${x.id}" ${en ? 'checked' : ''}>
+          <div class="f-txt"><div class="f-tit">${esc(x.nombre)}</div>${otro && !en ? `<div class="f-sub">Ahora está en «${esc(nombreGrupo(otro))}»</div>` : ''}</div></label>`;
+      }).join('')}</div>
+      <p class="nota">Cada ${t === 'pj' ? 'personaje' : 'encuentro'} solo puede estar en un grupo: si marcas uno que ya está en otro, se cambia a este.</p>`
+        : `<p class="vacio">Todavía no tienes ${GR[t].nombre}.</p>`}
+      <button class="btn ancho" data-a="cerrarHoja">Listo</button>
+      <button class="btn peligro-suave ancho" data-a="borrarGrupo" data-t="${t}" data-g="${g.id}">Borrar el grupo</button>`;
+  }, { alPintar: h => { if (!nuevo) return; nuevo = false; setTimeout(() => { const i = $('[data-in="grupoNombre"]', h.el); if (i) { i.focus(); i.select(); } }, 80); } });
+}
+A.nuevoGrupo = el => {
+  const t = el.dataset.t, l = GR[t].lista();
+  const g = { id: uid(), nombre: t === 'enc' ? `Sesión ${l.length + 1}` : `Grupo ${l.length + 1}` };
+  l.push(g); guardar(); render();
+  hojaGrupo(t, g.id, true);
+};
+A.editarGrupo = el => hojaGrupo(el.dataset.t, el.dataset.g);
+A.borrarGrupo = async el => {
+  const t = el.dataset.t, g = grupoPorId(t, el.dataset.g); if (!g) return;
+  const n = miembrosGrupo(t, g).length;
+  const ok = await preguntar(`¿Borrar el grupo «${esc(nombreGrupo(g))}»?${n ? ` No se borra ninguno de sus ${n} ${GR[t].nombre}: vuelven a la lista general.` : ''}`, [{ t: 'Borrar el grupo', v: true, clase: 'peligro' }, { t: 'Cancelar' }]);
+  if (!ok) return;
+  for (const x of miembrosGrupo(t, g)) delete x.grupo;
+  if (t === 'pj') E.gruposPJ = E.gruposPJ.filter(x => x !== g); else E.gruposEnc = E.gruposEnc.filter(x => x !== g);
+  guardar(); refrescar(); toast('Grupo borrado');
+};
+I.grupoNombre = el => { const g = grupoPorId(el.dataset.t, el.dataset.g); if (!g) return; g.nombre = el.value; guardar(); render(); };
+C.grupoMiembro = el => {
+  const x = GR[el.dataset.t].items().find(y => y.id === el.dataset.id); if (!x) return;
+  if (el.checked) x.grupo = el.dataset.g; else delete x.grupo;
+  guardar(); refrescar();
+};
+// Recordar qué grupos están plegados
+document.addEventListener('toggle', e => {
+  const d = e.target; if (!d.matches || !d.matches('details.grupo')) return;
+  const g = [...E.gruposPJ, ...E.gruposEnc].find(x => x.id === d.dataset.g);
+  if (g && !!g.cerrado !== !d.open) { g.cerrado = !d.open; guardar(); }
+}, true);
+// Al añadir jugadores a un encuentro: marcar de una vez a los de un grupo
+A.selGrupoPJ = el => {
+  const g = grupoPorId('pj', el.dataset.g); if (!g) return;
+  const ids = new Set(miembrosGrupo('pj', g).map(x => x.id));
+  $$('.chip[data-a="selChip"]', hojaActual().el).forEach(b => { if (!b.disabled) b.classList.toggle('on', ids.has(b.dataset.id)); });
 };
 
 // ============ Eventos globales ============
