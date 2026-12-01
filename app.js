@@ -771,6 +771,7 @@ VISTAS.encuentro = id => {
   const html = `
   ${enc.combate ? `<div class="aviso"><span>Este encuentro tiene un combate en curso (asalto ${enc.combate.asalto}).</span></div>` : htmlResumen(enc.resumen)}
   <label class="campo"><span>Nombre del encuentro</span><input data-in="encNombre" value="${esc(enc.nombre)}"></label>
+  <div class="enc-grupo">${grupoDe('enc', enc) ? `<span>Grupo: <b>${esc(nombreGrupo(grupoDe('enc', enc)))}</b></span><button class="btn peq" data-a="grupoDeEnc">Cambiar</button>` : `<button class="btn peq" data-a="grupoDeEnc">${ic(IC.mas)} Añadir a un grupo</button>`}</div>
   ${htmlDificultad(dificultad(enc))}
   <section class="bloque">
     <div class="bloque-cab"><h2>Jugadores <span class="cuenta">${pjs.length}</span></h2><button class="btn peq" data-a="anadirPJs">${ic(IC.mas)} Añadir</button></div>
@@ -4144,11 +4145,11 @@ function htmlCabGrupos(t) {
 function htmlGrupos(t, fila) {
   return GR[t].lista().map(g => {
     const m = GR[t].ordenar(miembrosGrupo(t, g));
-    const contenido = !m.length ? `<p class="vacio" style="padding:6px 4px 10px">Grupo vacío. Toca el lápiz para añadir ${GR[t].nombre}${t === 'enc' ? ' o crea uno nuevo aquí' : ''}.</p>`
+    const contenido = !m.length ? `<p class="vacio" style="padding:6px 4px 10px">Grupo vacío. ${t === 'enc' ? 'Toca «Añadir encuentros» para meter los que ya tienes o crear uno nuevo' : 'Toca el lápiz para añadir personajes'}.</p>`
       : t === 'pj' ? `<div class="lista">${m.map(fila).join('')}</div>` : m.map(fila).join('');
     const botones = t === 'pj'
       ? (m.length ? `<button class="btn peq" data-a="descanso" data-tipo="corto" data-g="${g.id}">Descanso corto</button><button class="btn peq" data-a="descanso" data-tipo="largo" data-g="${g.id}">Descanso largo</button>` : '')
-      : `<button class="btn peq" data-a="nuevoEncuentro" data-g="${g.id}">${ic(IC.mas)} Nuevo encuentro aquí</button>`;
+      : `<button class="btn peq" data-a="anadirAGrupo" data-g="${g.id}">${ic(IC.mas)} Añadir encuentros</button>`;
     return `<details class="grupo" data-g="${g.id}" ${g.cerrado ? '' : 'open'}><summary><span class="g-nom">${esc(nombreGrupo(g))}</span><span class="cuenta">${m.length}</span>
       <button class="icono peq" data-a="editarGrupo" data-t="${t}" data-g="${g.id}" aria-label="Editar el grupo">${ic(IC.editar)}</button></summary>
       ${contenido}${botones ? `<div class="botonera">${botones}</div>` : ''}</details>`;
@@ -4202,6 +4203,56 @@ document.addEventListener('toggle', e => {
   const g = [...E.gruposPJ, ...E.gruposEnc].find(x => x.id === d.dataset.g);
   if (g && !!g.cerrado !== !d.open) { g.cerrado = !d.open; guardar(); }
 }, true);
+// Desde un encuentro: meterlo en un grupo (o en uno nuevo), cambiarlo de grupo o sacarlo
+function hojaGrupoDeEnc(encId) {
+  abrirHoja(() => {
+    const enc = encPorId(encId); if (!enc) return null;
+    const actual = grupoDe('enc', enc);
+    return `<div class="hp-cab"><div><h3>${actual ? 'Cambiar de grupo' : 'Añadir a un grupo'}</h3><div class="sub">${esc(enc.nombre)}</div></div><button class="icono" data-a="cerrarHoja" aria-label="Cerrar">${ic(IC.cerrar)}</button></div>
+      ${E.gruposEnc.length ? `<div class="botonera col">${E.gruposEnc.map(g => { const n = miembrosGrupo('enc', g).length;
+        return `<button class="btn ${g === actual ? 'primario' : ''}" data-a="encAGrupo" data-id="${enc.id}" data-g="${g.id}">${esc(nombreGrupo(g))}${g === actual ? ' ✓' : ''} <span class="cuenta">${n} encuentro${n === 1 ? '' : 's'}</span></button>`; }).join('')}</div>`
+        : '<p class="nota" style="margin-top:0">Todavía no tienes grupos de encuentros. Crea uno aquí:</p>'}
+      <h3 class="sub-tit">Grupo nuevo</h3>
+      <div class="fila-anadir"><input id="grupo-nuevo" placeholder="Sesión ${E.gruposEnc.length + 1}" aria-label="Nombre del grupo nuevo"><button class="btn primario" data-a="encAGrupoNuevo" data-id="${enc.id}">Crear y añadir</button></div>
+      ${actual ? `<button class="btn peligro-suave ancho" data-a="encAGrupo" data-id="${enc.id}" data-g="">Sacarlo del grupo «${esc(nombreGrupo(actual))}»</button>` : ''}`;
+  }, { fija: true });
+}
+A.grupoDeEnc = () => { const enc = encActual(); if (enc) hojaGrupoDeEnc(enc.id); };
+A.encAGrupo = el => {
+  const enc = encPorId(el.dataset.id); if (!enc) return;
+  const g = el.dataset.g && grupoPorId('enc', el.dataset.g);
+  if (g) enc.grupo = g.id; else delete enc.grupo;
+  guardar(); hojaActual().cerrar(); refrescar();
+  toast(g ? `Encuentro añadido a «${nombreGrupo(g)}»` : 'Encuentro sacado del grupo');
+};
+A.encAGrupoNuevo = el => {
+  const enc = encPorId(el.dataset.id); if (!enc) return;
+  const i = $('#grupo-nuevo'), nombre = (i.value.trim() || i.placeholder);
+  const g = { id: uid(), nombre }; E.gruposEnc.push(g); enc.grupo = g.id;
+  guardar(); hojaActual().cerrar(); refrescar();
+  toast(`Grupo «${nombre}» creado con este encuentro`);
+};
+// Desde un grupo: primero los encuentros que ya existen y, debajo, crear uno nuevo
+A.anadirAGrupo = el => {
+  const g = grupoPorId('enc', el.dataset.g); if (!g) return;
+  const otros = E.encuentros.filter(e => e.grupo !== g.id).sort((a, b) => (!!grupoDe('enc', a) - !!grupoDe('enc', b)) || (b.mod || 0) - (a.mod || 0));
+  if (!otros.length) return A.nuevoEncuentro(el); // no hay ninguno que añadir: se crea directamente
+  abrirHoja(() => `<div class="hp-cab"><div><h3>Añadir encuentros</h3><div class="sub">a «${esc(nombreGrupo(g))}»</div></div><button class="icono" data-a="cerrarHoja" aria-label="Cerrar">${ic(IC.cerrar)}</button></div>
+    <p class="nota" style="margin-top:0">Marca los encuentros que ya tienes creados:</p>
+    <div class="lista">${otros.map(e => { const o = grupoDe('enc', e);
+      return `<label class="fila"><input type="checkbox" class="marca-grupo" value="${e.id}"><div class="f-txt"><div class="f-tit">${esc(e.nombre)}</div>${o ? `<div class="f-sub">Ahora está en «${esc(nombreGrupo(o))}»: se cambiará a este</div>` : ''}</div></label>`; }).join('')}</div>
+    <button class="btn primario ancho" data-a="anadirAGrupoOk" data-g="${g.id}" style="margin-top:12px">Añadir los marcados</button>
+    <p class="nota" style="text-align:center;margin:4px 0">o bien</p>
+    <button class="btn ancho" data-a="nuevoEncuentro" data-g="${g.id}" style="margin-top:0">${ic(IC.mas)} Crear un encuentro nuevo aquí</button>`, { fija: true });
+};
+A.anadirAGrupoOk = el => {
+  const g = grupoPorId('enc', el.dataset.g); if (!g) return;
+  const ids = $$('.marca-grupo:checked', hojaActual().el).map(c => c.value);
+  if (!ids.length) return toast('Marca al menos un encuentro');
+  for (const id of ids) { const e = encPorId(id); if (e) e.grupo = g.id; }
+  guardar(); hojaActual().cerrar(); refrescar();
+  toast(`${ids.length === 1 ? '1 encuentro añadido' : ids.length + ' encuentros añadidos'} a «${nombreGrupo(g)}»`);
+};
 // Al añadir jugadores a un encuentro: marcar de una vez a los de un grupo
 A.selGrupoPJ = el => {
   const g = grupoPorId('pj', el.dataset.g); if (!g) return;

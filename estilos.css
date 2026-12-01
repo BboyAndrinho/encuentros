@@ -639,3 +639,7 @@ details.grupo .tarjeta { margin: 0 0 8px; }
 details.grupo .botonera { margin: 8px 0 10px; }
 .sin-grupo { font-size: 1rem; margin: 20px 0 6px; }
 .fila .marca-grupo { width: 22px; height: 22px; flex: none; margin: 0; accent-color: var(--acento); }
+.enc-grupo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -2px 0 10px; color: var(--suave); }
+.enc-grupo b { color: var(--texto); }
+.enc-grupo .btn:only-child { margin-left: auto; }
+.fila-anadir .btn { white-space: nowrap; }
