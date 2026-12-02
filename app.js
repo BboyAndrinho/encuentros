@@ -37,6 +37,7 @@ const IC = {
   logo: '<path d="M12 2l8.7 5v10L12 22l-8.7-5V7z"/><path d="M12 2L7 11h10z"/><path d="M7 11l5 11 5-11"/><path d="M3.3 7L7 11M20.7 7L17 11"/>',
   siguiente: '<path d="M9 18l6-6-6-6"/>',
   menos: '<path d="M5 12h14"/>',
+  papelera: '<path d="M3 6h18"/><path d="M8 6V4a1 1 0 011-1h6a1 1 0 011 1v2"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/>',
   pdf: '<path d="M5 10V4a2 2 0 012-2h8l4 4v4"/><path d="M14.5 2v4.5H19"/><path d="M5 20.5V21a1 1 0 001 1h12a1 1 0 001-1v-.5"/><text x="12" y="18" text-anchor="middle" font-size="8.6" font-weight="800" font-family="system-ui,sans-serif" fill="currentColor" stroke="none">PDF</text>'
 };
 const ic = (p, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -628,7 +629,7 @@ function programarHistorial() {
 function cuadrarHistorial() {
   sincProgramada = false;
   if (ignorarPop > 0) return; // se cuadrará cuando llegue el popstate pendiente
-  const dif = hojas.length - entradasHoja;
+  const dif = hojas.length + (SEL ? 1 : 0) - entradasHoja;
   if (dif > 0) {
     for (let i = 0; i < dif; i++) history.pushState({ hoja: true }, '');
     entradasHoja += dif;
@@ -647,6 +648,7 @@ window.addEventListener('popstate', () => {
     entradasHoja--;
     const h = hojaActual();
     if (h) h.cerrar();
+    else if (SEL) { SEL = null; render(); }
   }
 });
 function navegar(hash) {
@@ -700,13 +702,14 @@ function render() {
   const r = ruta();
   const fn = VISTAS[r.v] || VISTAS.encuentros;
   const v = fn(r.id) || VISTAS.encuentros();
-  $('#cabecera').innerHTML = `${v.atras ? `<a class="icono" href="${v.atras}" aria-label="Volver">${ic(IC.atras)}</a>` : `<span class="logo">${ic(IC.logo)}</span>`}<h1>${esc(v.titulo)}</h1><div class="cab-acc">${v.acciones || ''}</div>`;
+  $('#cabecera').innerHTML = `${v.izq ? v.izq : v.atras ? `<a class="icono" href="${v.atras}" aria-label="Volver">${ic(IC.atras)}</a>` : `<span class="logo">${ic(IC.logo)}</span>`}<h1>${esc(v.titulo)}</h1><div class="cab-acc">${v.acciones || ''}</div>`;
   $('#vista').innerHTML = v.html;
   $('#pie').innerHTML = v.pie || '';
   $('#pie').hidden = !v.pie;
   $('#nav').hidden = !!v.sinNav;
   document.body.classList.toggle('con-pie', !!v.pie);
   document.body.classList.toggle('con-nav', !v.sinNav);
+  document.body.classList.toggle('seleccionando', !!SEL);
   const tab = TAB_DE[r.v] || 'encuentros';
   $$('#nav a').forEach(a => a.classList.toggle('activa', a.dataset.tab === tab));
   document.title = v.titulo + ' · Encuentros D&D';
@@ -733,7 +736,7 @@ VISTAS.encuentros = () => {
   const fila = enc => {
     const npj = enc.participantes.filter(p => p.tipo === 'pj').length;
     const nen = enc.participantes.length - npj;
-    return `<a class="tarjeta" href="#/${enc.combate ? 'combate' : 'encuentro'}/${enc.id}">
+    return `<a class="tarjeta" href="#/${enc.combate ? 'combate' : 'encuentro'}/${enc.id}" ${attrSel('enc', enc.id)}>${marcaSel('enc', enc.id)}
       <div class="tit">${esc(enc.nombre)}</div>
       <div class="sub">${npj} jugador${npj === 1 ? '' : 'es'} · ${nen} criatura${nen === 1 ? '' : 's'} ${enc.combate ? `<span class="etq viva">En combate · asalto ${enc.combate.asalto}</span>` : ''}</div></a>`;
   };
@@ -741,7 +744,7 @@ VISTAS.encuentros = () => {
   ${htmlCabGrupos('enc')}${htmlGrupos('enc', fila)}
   ${sueltos.length ? htmlSinGrupo('enc') + sueltos.map(fila).join('') : lista.length ? '' : `<p class="vacio">Aún no tienes encuentros.<br>Crea uno, añade a tus jugadores y a los monstruos, ¡y a luchar!</p>`}
   ${!E.personajes.length ? `<a class="tarjeta" href="#/personajes"><div class="tit">Consejo: guarda primero a tus jugadores</div><div class="sub">En la pestaña Personajes crea sus perfiles para añadirlos a cualquier encuentro con un toque.</div></a>` : ''}`;
-  return { titulo: 'Encuentros', html, acciones: `<a class="icono" href="#/ajustes" aria-label="Ajustes">${ic(IC.ajustes)}</a>` };
+  return vistaSel('enc', { titulo: 'Encuentros', html: html + (lista.length && !SEL ? '<p class="nota pista-sel">Mantén pulsado un encuentro o un grupo para seleccionarlo y eliminarlo.</p>' : ''), acciones: `<a class="icono" href="#/ajustes" aria-label="Ajustes">${ic(IC.ajustes)}</a>` });
 };
 
 function filaPrep(p) {
@@ -846,9 +849,9 @@ VISTAS.combate = id => {
 
 VISTAS.personajes = () => {
   const lista = GR.pj.ordenar(E.personajes), sueltos = lista.filter(pj => !grupoDe('pj', pj));
-  const fila = pj => `<a class="fila" href="#/${clasePJ(pj) ? 'hoja' : 'personaje'}/${pj.id}"><div class="f-txt"><div class="f-tit">${esc(pj.nombre)}</div>
+  const fila = pj => `<a class="fila" href="#/${clasePJ(pj) ? 'hoja' : 'personaje'}/${pj.id}" ${attrSel('pj', pj.id)}><div class="f-txt"><div class="f-tit">${esc(pj.nombre)}</div>
     <div class="f-sub">${esc([pj.clase, 'nivel ' + (pj.nivel || 1), pj.jugador && 'jugado por ' + pj.jugador].filter(Boolean).join(' · '))}</div></div>
-    <div class="f-vd">CA ${pj.ca ?? '—'} · PG ${pj.pgMax ?? '—'}</div></a>`;
+    <div class="f-vd">CA ${pj.ca ?? '—'} · PG ${pj.pgMax ?? '—'}</div>${marcaSel('pj', pj.id)}</a>`;
   const html = `<button class="btn primario ancho" data-a="crearPJ">${ic(IC.mas)} ${E.borradorPJ && (E.borradorPJ.clase || E.borradorPJ.paso) ? 'Seguir creando personaje' : 'Crear personaje paso a paso'}</button>
   <button class="btn ancho peq" data-a="nuevoPJ" style="margin-top:0">Perfil rápido (solo datos de combate)</button>
   ${lista.length ? `${htmlCabGrupos('pj')}${htmlGrupos('pj', fila)}${sueltos.length ? `${htmlSinGrupo('pj')}<div class="lista">${sueltos.map(fila).join('')}</div>` : ''}`
@@ -856,7 +859,7 @@ VISTAS.personajes = () => {
   ${lista.length ? `<section class="bloque"><h2 style="font-size:1rem;margin:0 0 4px">${E.gruposPJ.length ? 'Descansos de todos los personajes' : 'Descansos del grupo'}</h2>
     <p class="nota" style="margin-top:0">Recupera los espacios de conjuro y recursos de todos los personajes${E.gruposPJ.length ? ', estén o no en un grupo' : ''}. Los PG se gestionan en cada encuentro.</p>
     <div class="botonera"><button class="btn peq" data-a="descanso" data-tipo="corto">Descanso corto</button><button class="btn peq" data-a="descanso" data-tipo="largo">Descanso largo</button></div></section>` : ''}`;
-  return { titulo: 'Personajes', html };
+  return vistaSel('pj', { titulo: 'Personajes', html: html + (lista.length && !SEL ? '<p class="nota pista-sel">Mantén pulsado un personaje o un grupo para seleccionarlo y eliminarlo.</p>' : '') });
 };
 
 function resumenIniPJ(pj) {
@@ -4150,8 +4153,8 @@ function htmlGrupos(t, fila) {
     const botones = t === 'pj'
       ? (m.length ? `<button class="btn peq" data-a="descanso" data-tipo="corto" data-g="${g.id}">Descanso corto</button><button class="btn peq" data-a="descanso" data-tipo="largo" data-g="${g.id}">Descanso largo</button>` : '')
       : `<button class="btn peq" data-a="anadirAGrupo" data-g="${g.id}">${ic(IC.mas)} Añadir encuentros</button>`;
-    return `<details class="grupo" data-g="${g.id}" ${g.cerrado ? '' : 'open'}><summary><span class="g-nom">${esc(nombreGrupo(g))}</span><span class="cuenta">${m.length}</span>
-      <button class="icono peq" data-a="editarGrupo" data-t="${t}" data-g="${g.id}" aria-label="Editar el grupo">${ic(IC.editar)}</button></summary>
+    return `<details class="grupo" data-g="${g.id}" ${g.cerrado ? '' : 'open'}><summary ${attrSel(t, 'g:' + g.id)}><span class="g-nom">${esc(nombreGrupo(g))}</span><span class="cuenta">${m.length}</span>
+      ${enSel(t) ? marcaSel(t, 'g:' + g.id) : `<button class="icono peq" data-a="editarGrupo" data-t="${t}" data-g="${g.id}" aria-label="Editar el grupo">${ic(IC.editar)}</button>`}</summary>
       ${contenido}${botones ? `<div class="botonera">${botones}</div>` : ''}</details>`;
   }).join('');
 }
@@ -4258,6 +4261,92 @@ A.selGrupoPJ = el => {
   const g = grupoPorId('pj', el.dataset.g); if (!g) return;
   const ids = new Set(miembrosGrupo('pj', g).map(x => x.id));
   $$('.chip[data-a="selChip"]', hojaActual().el).forEach(b => { if (!b.disabled) b.classList.toggle('on', ids.has(b.dataset.id)); });
+};
+
+// ============ Selección con pulsación larga (Personajes y Encuentros) ============
+// Como en una galería de fotos: mantener pulsado un personaje, un encuentro o un grupo lo marca y
+// entra en modo selección; entonces cada toque marca o desmarca, y arriba sale la papelera.
+// El botón Atrás del móvil sale del modo selección (cuenta como una entrada más del historial).
+let SEL = null; // { t: 'pj' | 'enc', ids: Set } (los grupos van como 'g:' + id)
+const enSel = t => !!SEL && SEL.t === t;
+const attrSel = (t, k) => `data-sel="${k}"${enSel(t) && SEL.ids.has(k) ? ' aria-selected="true"' : ''}`;
+const marcaSel = (t, k) => !enSel(t) ? '' : `<span class="marca-sel${SEL.ids.has(k) ? ' on' : ''}" aria-hidden="true">${SEL.ids.has(k) ? ic('<path d="M5 12.5l4.5 4.5L19 7.5"/>') : ''}</span>`;
+const tipoSel = () => ({ personajes: 'pj', encuentros: 'enc' })[ruta().v];
+function vistaSel(t, v) {
+  if (!enSel(t)) return v;
+  const n = SEL.ids.size;
+  return Object.assign({}, v, {
+    titulo: `${n} seleccionado${n === 1 ? '' : 's'}`,
+    izq: `<button class="icono" data-a="salirSel" aria-label="Salir de la selección">${ic(IC.cerrar)}</button>`,
+    acciones: `<button class="icono borrar-sel" data-a="borrarSel" aria-label="Eliminar lo seleccionado">${ic(IC.papelera)}</button>`
+  });
+}
+function alternarSel(k) {
+  if (SEL.ids.has(k)) SEL.ids.delete(k); else SEL.ids.add(k);
+  if (!SEL.ids.size) return A.salirSel();
+  render();
+}
+A.salirSel = () => { SEL = null; programarHistorial(); render(); };
+let pulsacion = null, ultimaLarga = 0, suprimirClick = false;
+function pulsacionLarga(el) {
+  const t = tipoSel(); if (!t) return;
+  ultimaLarga = Date.now(); suprimirClick = true;
+  try { navigator.vibrate && navigator.vibrate(25); } catch (e) { /* sin vibración */ }
+  if (!SEL) { SEL = { t, ids: new Set([el.dataset.sel]) }; programarHistorial(); render(); }
+  else alternarSel(el.dataset.sel);
+}
+const cancelarPulsacion = () => { if (pulsacion) { clearTimeout(pulsacion.t); pulsacion = null; } };
+document.addEventListener('pointerdown', e => {
+  suprimirClick = false; cancelarPulsacion();
+  const el = e.target.closest('#vista [data-sel]'); if (!el || e.button > 0 || hojas.length) return;
+  pulsacion = { x: e.clientX, y: e.clientY, t: setTimeout(() => { pulsacion = null; pulsacionLarga(el); }, 500) };
+});
+document.addEventListener('pointermove', e => { if (pulsacion && Math.hypot(e.clientX - pulsacion.x, e.clientY - pulsacion.y) > 10) cancelarPulsacion(); });
+['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, cancelarPulsacion));
+window.addEventListener('scroll', cancelarPulsacion, { passive: true });
+// El menú del navegador al mantener pulsado un enlace no debe salir; con el ratón, el botón derecho también selecciona
+document.addEventListener('contextmenu', e => {
+  const el = e.target.closest('#vista [data-sel]'); if (!el) return;
+  e.preventDefault();
+  if (pulsacion) { cancelarPulsacion(); pulsacionLarga(el); }
+  else if (Date.now() - ultimaLarga > 800) pulsacionLarga(el);
+});
+// En modo selección, tocar marca o desmarca en vez de abrir; los enlaces de fuera (pestañas) salen del modo
+window.addEventListener('click', e => {
+  if (suprimirClick) { suprimirClick = false; e.preventDefault(); e.stopPropagation(); return; }
+  if (!SEL || e.target.closest('dialog, #cabecera')) return;
+  const item = e.target.closest('#vista [data-sel]');
+  if (item) { e.preventDefault(); e.stopPropagation(); alternarSel(item.dataset.sel); return; }
+  const enlace = e.target.closest('a[href^="#"]');
+  if (enlace) { e.preventDefault(); e.stopPropagation(); SEL = null; navegar(enlace.getAttribute('href')); return; }
+  if (e.target.closest('#vista')) { e.preventDefault(); e.stopPropagation(); } // los demás botones de la lista no hacen nada mientras tanto
+}, true);
+A.borrarSel = async () => {
+  if (!SEL || !SEL.ids.size) return;
+  const t = SEL.t, ids = [...SEL.ids];
+  const grupos = ids.filter(k => k.startsWith('g:')).map(k => grupoPorId(t, k.slice(2))).filter(Boolean);
+  const items = ids.filter(k => !k.startsWith('g:')).map(id => GR[t].items().find(x => x.id === id)).filter(Boolean);
+  const cuenta = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+  const partes = [items.length && cuenta(items.length, t === 'pj' ? 'personaje' : 'encuentro', GR[t].nombre), grupos.length && cuenta(grupos.length, 'grupo', 'grupos')].filter(Boolean).join(' y ');
+  const nombres = [...grupos.map(g => `el grupo «${nombreGrupo(g)}»`), ...items.map(x => x.nombre)];
+  const quedan = grupos.some(g => miembrosGrupo(t, g).some(x => !SEL.ids.has(x.id)));
+  const notas = [
+    quedan && `Lo que hay dentro de ${grupos.length === 1 ? 'ese grupo' : 'esos grupos'} y no has marcado no se borra: pasa a «Sin grupo».`,
+    t === 'pj' && items.length && 'Los encuentros donde ya estén no cambian.',
+    t === 'enc' && items.some(x => x.combate) && 'Alguno tiene un combate en curso.',
+    'No se puede deshacer.'
+  ].filter(Boolean);
+  const ok = await preguntar(`¿Seguro que quieres eliminar ${partes}?</p><p class="lista-borrar"><b>${nombres.slice(0, 10).map(esc).join(', ')}${nombres.length > 10 ? ` y ${nombres.length - 10} más` : ''}</b></p><p class="nota">${notas.join(' ')}`,
+    [{ t: 'Eliminar', v: true, clase: 'peligro' }, { t: 'Cancelar' }]);
+  if (!ok) return;
+  const bi = new Set(items.map(x => x.id)), bg = new Set(grupos.map(g => g.id));
+  if (t === 'pj') {
+    E.personajes = E.personajes.filter(x => !bi.has(x.id)); E.gruposPJ = E.gruposPJ.filter(g => !bg.has(g.id));
+    if (E.subidaPJ && bi.has(E.subidaPJ.pjId)) E.subidaPJ = null;
+  } else { E.encuentros = E.encuentros.filter(x => !bi.has(x.id)); E.gruposEnc = E.gruposEnc.filter(g => !bg.has(g.id)); }
+  for (const x of GR[t].items()) if (bg.has(x.grupo)) delete x.grupo;
+  SEL = null; guardar(); programarHistorial(); render();
+  toast(`Eliminado: ${partes}`);
 };
 
 // ============ Eventos globales ============

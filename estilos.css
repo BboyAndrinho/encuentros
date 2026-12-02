@@ -643,3 +643,23 @@ details.grupo .botonera { margin: 8px 0 10px; }
 .enc-grupo b { color: var(--texto); }
 .enc-grupo .btn:only-child { margin-left: auto; }
 .fila-anadir .btn { white-space: nowrap; }
+
+/* ===== Selección con pulsación larga ===== */
+#vista [data-sel] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.tarjeta[data-sel] { position: relative; }
+.tarjeta .marca-sel { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); }
+body.seleccionando .tarjeta[data-sel] { padding-right: 52px; }
+.marca-sel {
+  display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%;
+  border: 2px solid var(--suave); background: var(--superficie);
+}
+.marca-sel.on { border-color: var(--acento); background: var(--acento); color: var(--acento-txt); }
+.marca-sel .ic { width: 16px; height: 16px; stroke-width: 3; }
+#vista [aria-selected="true"]:not(summary) { background: color-mix(in srgb, var(--acento) 16%, var(--superficie)); }
+.tarjeta[aria-selected="true"] { border-color: var(--acento); }
+details.grupo:has(> summary[aria-selected="true"]) { border-color: var(--acento); background: color-mix(in srgb, var(--acento) 12%, var(--superficie2)); }
+details.grupo > summary .marca-sel { margin-left: auto; }
+body.seleccionando #vista .btn { opacity: .35; }
+#cabecera .borrar-sel { color: var(--peligro); }
+.pista-sel { text-align: center; margin: 18px 0 8px; }
+.pregunta .lista-borrar { font-size: .95rem; margin: 4px 0; overflow-wrap: anywhere; }
