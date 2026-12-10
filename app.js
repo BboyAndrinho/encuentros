@@ -481,6 +481,10 @@ function pasarTurno(enc) {
   const actual = partPorId(enc, c.turnoId);
   if (actual) finTurno(enc, actual, av);
   const sig = siguienteId(enc, c.turnoId);
+  // A quien se salta (jugador muerto, criatura derrotada) no le toca, pero el tiempo pasa igual: lo que dura
+  // «hasta el principio/final de su siguiente turno» se acaba cuando le habría tocado
+  const o = c.orden; let i = o.indexOf(c.turnoId);
+  for (let k = 0; k < o.length; k++) { i = (i + 1) % o.length; if (o[i] === sig.id) break; tick(enc, o[i], 'inicio', av); tick(enc, o[i], 'fin', av); }
   if (sig.vuelta) { c.asalto++; av.unshift({ t: `Comienza el asalto ${c.asalto}`, tipo: 'info' }); }
   c.turnoId = sig.id;
   const nuevo = partPorId(enc, c.turnoId);
@@ -577,7 +581,10 @@ function quitarParticipante(enc, pid) {
     c.orden = c.orden.filter(id => id !== pid);
   }
   enc.participantes = enc.participantes.filter(p => p.id !== pid);
-  for (const p of enc.participantes) for (const s of p.estados) if (s.cuentaEn === pid) s.cuentaEn = null;
+  for (const p of enc.participantes) {
+    p.estados = p.estados.filter(s => !(s.maestria && s.origen === pid && s.rondas != null));
+    for (const s of p.estados) if (s.cuentaEn === pid) s.cuentaEn = null;
+  }
   if (c && !enc.participantes.length) enc.combate = null;
 }
 
@@ -1255,7 +1262,7 @@ function htmlSalvPJ(pj) {
 const MAESTRIA_MARCA = {
   debilitar: { nombre: 'Debilitado', nota: () => 'Desventaja en su próxima tirada de ataque', momento: 'inicio' },
   molestar: { nombre: 'Molestado', nota: q => `${q} tiene ventaja en su próximo ataque contra él`, momento: 'fin' },
-  ralentizar: { nombre: 'Ralentizado', nota: () => 'Su velocidad se reduce en 3 m', momento: 'inicio' }
+  ralentizar: { nombre: 'Ralentizado', nota: () => 'Su velocidad se reduce en 3 m (aunque tenga varias marcas, nunca más de 3 m en total)', momento: 'inicio' }
 };
 function htmlArmasPJ(pj, pid) {
   if (!pj || !window.ataquesPJ || !inventarioPJ(pj)) return '';
@@ -4398,12 +4405,12 @@ A.maestriaOk = el => {
     let s;
     if (mid === 'derribar') {
       if (esInmune(obj, 'Derribado')) aviso = `Atención: ${obj.nombre} es inmune a derribado según su perfil`;
-      s = nuevoEstado('derribado', { origen: quien.id });
+      s = nuevoEstado('derribado', { origen: quien.id, maestria: mid });
       obj.estados = obj.estados.filter(x => x.id !== 'derribado');
     } else {
-      // Ralentizar no se acumula (como mucho 3 m aunque le acierten varios); las otras, una por cada atacante
-      obj.estados = obj.estados.filter(x => !(x.nombre === d.nombre && (mid === 'ralentizar' || x.origen === quien.id)));
-      s = nuevoEstado('otro', { nombre: d.nombre, nota: d.nota(quien.nombre), rondas: 1, momento: d.momento, cuentaEn: quien.id, origen: quien.id });
+      // Una marca por atacante, cada una con su duración (Ralentizar no suma más de 3 m, pero dura mientras dure cualquiera)
+      obj.estados = obj.estados.filter(x => !(x.nombre === d.nombre && x.origen === quien.id));
+      s = nuevoEstado('otro', { nombre: d.nombre, nota: d.nota(quien.nombre), rondas: 1, momento: d.momento, cuentaEn: quien.id, origen: quien.id, maestria: mid });
       // «Antes del final de tu siguiente turno»: si se marca durante su turno, ese final aún no cuenta
       if (s.momento === 'fin' && enc.combate && quien.id === enc.combate.turnoId) s.saltar = true;
     }
