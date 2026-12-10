@@ -263,7 +263,8 @@
       if ((h.maestria || []).includes(a.nombre)) notas.push('Maestría: ' + a.maestria);
       if (/pesad/.test(pr) && (pj[a.tipo === 'cac' ? 'fue' : 'des'] ?? 10) < 13) notas.push('desventaja (' + (a.tipo === 'cac' ? 'Fue' : 'Des') + ' < 13)');
       if (!comp) notas.push('sin competencia');
-      out.push({ nombre: (ni === norm(a.nombre) + 's' ? a.nombre : it.n) + (it.c > 1 ? ` (${it.c})` : ''), bono: signo(bono), dano: `${fmt(dado, mod + mas)} ${tipo.join(' ')}`, notas: notas.join(' · ') });
+      out.push({ nombre: (ni === norm(a.nombre) + 's' ? a.nombre : it.n) + (it.c > 1 ? ` (${it.c})` : ''), bono: signo(bono), dano: `${fmt(dado, mod + mas)} ${tipo.join(' ')}`, notas: notas.join(' · '),
+        arma: a, comp, maestria: (h.maestria || []).includes(a.nombre), modCar: mod, cdMaestria: 8 + mod + bc, tipoDano: tipo.join(' ') });
     }
     const modD = monje ? Math.max(md('fue'), md('des')) : md('fue');
     out.push({ nombre: 'Ataque sin armas', bono: signo(modD + bc), dano: monje ? `${fmt('1d' + dadoMonje, modD)} contundente` : `${Math.max(0, 1 + modD)} contundente`, notas: monje ? 'Artes marciales' : 'O bien agarrar o empujar' });

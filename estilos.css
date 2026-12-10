@@ -663,3 +663,11 @@ body.seleccionando #vista .btn { opacity: .35; }
 #cabecera .borrar-sel { color: var(--peligro); }
 .pista-sel { text-align: center; margin: 18px 0 8px; }
 .pregunta .lista-borrar { font-size: .95rem; margin: 4px 0; overflow-wrap: anywhere; }
+
+/* ===== Armas del jugador en el combate ===== */
+.arma-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.arma-cab b { margin-right: 2px; }
+.arma-etq { display: flex; flex-wrap: wrap; gap: 6px; }
+.maestria { padding: 1px 8px; border-radius: 99px; font-size: .76rem; font-weight: 700; border: 1px solid var(--acento); background: color-mix(in srgb, var(--acento) 18%, var(--superficie)); }
+.maestria.no { border-color: var(--borde); background: none; color: var(--suave); font-weight: 600; }
+details.arma .acc-txt .btn { margin: 4px 0 2px; }

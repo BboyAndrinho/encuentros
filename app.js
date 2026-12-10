@@ -1248,6 +1248,36 @@ function htmlSalvPJ(pj) {
     <span>${CARS[i]}</span><b>${signo(salvacionPJ(pj, k))}</b></button>`).join('');
 }
 // Modificadores y salvaciones del jugador en la ficha del combate (solo si se han rellenado)
+// ---- Armas de un jugador en el combate: ataque, daño y su propiedad de maestría (SRD 5.2.1) ----
+// Solo puede usar la maestría de un arma si la eligió con el rasgo Maestría con armas de su clase.
+// Debilitar, Molestar y Ralentizar se pueden marcar en la criatura a la que acierta, con la duración
+// del SRD; Derribar, si falla la TS, le pone el estado de derribado.
+const MAESTRIA_MARCA = {
+  debilitar: { nombre: 'Debilitado', nota: () => 'Desventaja en su próxima tirada de ataque', momento: 'inicio' },
+  molestar: { nombre: 'Molestado', nota: q => `${q} tiene ventaja en su próximo ataque contra él`, momento: 'fin' },
+  ralentizar: { nombre: 'Ralentizado', nota: () => 'Su velocidad se reduce en 3 m', momento: 'inicio' }
+};
+function htmlArmasPJ(pj, pid) {
+  if (!pj || !window.ataquesPJ || !inventarioPJ(pj)) return '';
+  const ats = ataquesPJ(pj).filter(a => a.arma);
+  if (!ats.length) return '';
+  return `<div class="hp-sec"><h4 style="margin:0 0 2px">Armas</h4><p class="nota" style="margin:0 0 4px">Toca un arma para ver su maestría y aplicarla.</p>${ats.map((a, i) => {
+    const m = (CR.maestrias || []).find(x => norm(x.nombre) === norm(a.arma.maestria || ''));
+    const dom = !!(m && a.maestria);
+    let usar = '';
+    if (dom && MAESTRIA_MARCA[m.id]) usar = `<button class="btn peq" data-a="maestriaMarcar" data-pid="${pid}" data-m="${m.id}">Marcarlo en la criatura a la que acierte</button>`;
+    else if (dom && m.id === 'derribar') usar = `<p><b>CD ${a.cdMaestria}</b> (Constitución).</p><button class="btn peq" data-a="maestriaMarcar" data-pid="${pid}" data-m="derribar">Falló la tirada: dejarla derribada</button>`;
+    else if (dom && m.id === 'rozar') usar = `<p>Si falla, causa <b>${Math.max(0, a.modCar)}</b> de daño ${esc(a.tipoDano)}.</p>`;
+    return `<details class="accion arma" data-k="arma${i}"><summary>
+      <div class="arma-cab"><b>${esc(a.nombre)}</b><span class="ach at">${esc(a.bono)}</span><span class="ach dano">${esc(a.dano)}</span></div>
+      ${m || !a.comp ? `<div class="arma-etq">${m ? `<span class="maestria${dom ? '' : ' no'}">${dom ? 'Maestría' : 'Sin maestría'}: ${esc(m.nombre)}</span>` : ''}${a.comp ? '' : '<span class="ach nota">sin competencia</span>'}</div>` : ''}</summary>
+      <div class="acc-txt">
+        ${a.arma.propiedades && a.arma.propiedades !== '—' ? `<p><i>Propiedades:</i> ${esc(a.arma.propiedades)}.</p>` : ''}
+        ${!a.comp ? '<p><i>Sin competencia:</i> no suma su bonificador por competencia a la tirada de ataque.</p>' : ''}
+        ${m ? `<p><b>${esc(m.nombre)}.</b> ${esc(m.texto)}</p>${dom ? usar : `<p class="nota">No tiene esta arma elegida en su rasgo Maestría con armas, así que no puede usar esta propiedad.</p>`}` : ''}
+      </div></details>`;
+  }).join('')}</div>`;
+}
 function htmlCarsCombate(pj) {
   if (!pj || (!CARS_PJ.some(([k]) => pj[k] != null) && !(pj.salvComp || []).length)) return '';
   const comp = pj.salvComp || [];
@@ -1369,7 +1399,7 @@ function hojaParticipante(pid) {
     ${htmlReglas(enc, p)}
     ${htmlEfectosCausados(enc, p)}
     ${m ? htmlCombateMonstruo(m, p) : ''}
-    ${p.tipo === 'pj' ? htmlCarsCombate(pjPorId(p.ref)) + htmlRecursosPJ(pjPorId(p.ref), 'combate') + htmlConjurosPJ(pjPorId(p.ref), p.id) : ''}
+    ${p.tipo === 'pj' ? htmlCarsCombate(pjPorId(p.ref)) + htmlArmasPJ(pjPorId(p.ref), p.id) + htmlRecursosPJ(pjPorId(p.ref), 'combate') + htmlConjurosPJ(pjPorId(p.ref), p.id) : ''}
     <div class="hp-sec"><div class="bloque-cab"><h4>Estados</h4><button class="btn peq" data-a="anadirEstado" data-pid="${p.id}">${ic(IC.mas)} Estado</button></div>
       ${filasEst || '<p class="nota">Sin estados.</p>'}</div>
     <div class="toggles">
@@ -4347,6 +4377,40 @@ A.borrarSel = async () => {
   for (const x of GR[t].items()) if (bg.has(x.grupo)) delete x.grupo;
   SEL = null; guardar(); programarHistorial(); render();
   toast(`Eliminado: ${partes}`);
+};
+
+// Elegir a qué criatura ha acertado y dejarle la marca
+A.maestriaMarcar = el => {
+  const enc = encActual(); const quien = enc && partPorId(enc, el.dataset.pid); if (!quien) return;
+  const mid = el.dataset.m, m = (CR.maestrias || []).find(x => x.id === mid); if (!m) return;
+  const objs = enc.participantes.filter(p => p.id !== quien.id && !p.derrotado).sort((a, b) => (a.tipo === 'pj') - (b.tipo === 'pj'));
+  if (!objs.length) return toast('No hay ninguna otra criatura en el combate');
+  abrirHoja(() => `<div class="hp-cab"><div><h3>${esc(m.nombre)}</h3><div class="sub">${mid === 'derribar' ? `¿Quién ha fallado la tirada contra ${esc(quien.nombre)}?` : `¿A quién ha acertado ${esc(quien.nombre)}?`}</div></div><button class="icono" data-a="cerrarHoja" aria-label="Cerrar">${ic(IC.cerrar)}</button></div>
+    <div class="botonera col">${objs.map(p => `<button class="btn" data-a="maestriaOk" data-pid="${quien.id}" data-obj="${p.id}" data-m="${mid}">${esc(p.nombre)}</button>`).join('')}</div>`, { fija: true });
+};
+A.maestriaOk = el => {
+  const enc = encActual(); const quien = partPorId(enc, el.dataset.pid), obj = partPorId(enc, el.dataset.obj); if (!quien || !obj) return;
+  const mid = el.dataset.m, d = MAESTRIA_MARCA[mid];
+  if (mid !== 'derribar' && !d) return;
+  hojaActual().cerrar();
+  let aviso = '';
+  accionCombate(enc, () => {
+    let s;
+    if (mid === 'derribar') {
+      if (esInmune(obj, 'Derribado')) aviso = `Atención: ${obj.nombre} es inmune a derribado según su perfil`;
+      s = nuevoEstado('derribado', { origen: quien.id });
+      obj.estados = obj.estados.filter(x => x.id !== 'derribado');
+    } else {
+      // Ralentizar no se acumula (como mucho 3 m aunque le acierten varios); las otras, una por cada atacante
+      obj.estados = obj.estados.filter(x => !(x.nombre === d.nombre && (mid === 'ralentizar' || x.origen === quien.id)));
+      s = nuevoEstado('otro', { nombre: d.nombre, nota: d.nota(quien.nombre), rondas: 1, momento: d.momento, cuentaEn: quien.id, origen: quien.id });
+      // «Antes del final de tu siguiente turno»: si se marca durante su turno, ese final aún no cuenta
+      if (s.momento === 'fin' && enc.combate && quien.id === enc.combate.turnoId) s.saltar = true;
+    }
+    obj.estados.push(s);
+    registrar(enc, `${obj.nombre}: ${s.nombre} (maestría de ${quien.nombre})`);
+  });
+  toast(aviso || `${obj.nombre}: ${mid === 'derribar' ? 'derribado' : d.nombre.toLowerCase()} hasta ${mid === 'derribar' ? 'que se levante' : d.momento === 'inicio' ? `el inicio del siguiente turno de ${quien.nombre}` : `el final del siguiente turno de ${quien.nombre}`}`);
 };
 
 // ============ Eventos globales ============
