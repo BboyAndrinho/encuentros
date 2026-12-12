@@ -2,6 +2,8 @@
 
 **Una app para el móvil que te ayuda a dirigir los combates de Dragones y Mazmorras 5.5e** (reglas del SRD 5.2.1 en español).
 
+> **Reglas en las que se basa:** todo lo que hay en la app (reglas, monstruos, conjuros, estados, clases, especies y dotes) sale del **[SRD 5.2.1 en español](reglas/SRD-5.2.1-es.pdf)** (PDF, 9 MB), el documento gratuito de Wizards of the Coast. También se puede abrir desde la app: **Ajustes → Reglas**.
+
 Con ella llevas la iniciativa, los turnos, los puntos de golpe, los estados y los conjuros de jugadores y monstruos sin papel ni cálculos. También tiene un creador de personajes paso a paso y el bestiario, los conjuros y los estados del SRD para consultar.
 
 - Es **gratis**, sin anuncios y sin registrarse.
@@ -253,6 +255,7 @@ Están en **Encuentros → icono de ajustes** (arriba a la derecha):
 - **Guardar copia:** descarga un archivo con todos tus personajes y encuentros. **Hazlo de vez en cuando** y guárdalo en Google Drive o similar.
 - **Restaurar copia:** carga una copia guardada. Sustituye los datos actuales.
 - **Borrar todos los datos.**
+- **Reglas:** abre el PDF del SRD 5.2.1 en español, de donde salen todas las reglas de la app (hace falta internet la primera vez).
 
 **Importante:** tus datos están **solo en este teléfono**. Si cambias de móvil, borras los datos de Chrome o desinstalas la app, se pierden, salvo que tengas una copia. Para pasarlos a otro móvil:
 

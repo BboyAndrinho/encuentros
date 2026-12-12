@@ -1162,6 +1162,10 @@ VISTAS.ajustes = () => ({
     <p class="nota">${E.personajes.length} personajes · ${E.encuentros.length} encuentros guardados.</p>
     <button class="btn peligro-suave" data-a="borrarTodo">Borrar todos los datos</button>
   </section>
+  <section class="bloque"><h2 style="font-size:1rem">Reglas</h2>
+    <p class="nota">Todas las reglas, monstruos, conjuros, estados, clases, especies y dotes de la app salen del <b>SRD 5.2.1 en español</b> (Dragones y Mazmorras 5.5e), el documento gratuito de Wizards of the Coast.</p>
+    <a class="btn ancho" href="reglas/SRD-5.2.1-es.pdf" target="_blank" rel="noopener">Abrir el SRD 5.2.1 (PDF, 9 MB)</a>
+  </section>
   <section class="bloque"><h2 style="font-size:1rem">Licencia</h2>
     <p class="licencia">Esta obra incluye material procedente del documento de referencia del sistema 5.2.1 («SRD 5.2.1») de Wizards of the Coast LLC, disponible en https://www.dndbeyond.com/srd. La licencia sobre el SRD 5.2.1 se concede de acuerdo con la licencia internacional de atribución/reconocimiento 4.0 de Creative Commons, disponible en https://creativecommons.org/licenses/by/4.0/legalcode.</p>
     <p class="licencia">Compatible con la quinta edición. Versión de la app: 1.0</p>

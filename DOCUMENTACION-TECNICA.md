@@ -3,7 +3,7 @@
 Este documento explica cómo está programada la aplicación. Está pensado para un programador o una IA que tenga que entenderla, mantenerla o ampliarla sin haber visto antes el código.
 
 - **La guía para usuarios** está en [README.md](README.md).
-- **Versión documentada:** v37 (diciembre de 2026).
+- **Versión documentada:** v38 (diciembre de 2026).
 - **App publicada:** https://bboyandrinho.github.io/encuentros/
 
 ---
@@ -85,6 +85,7 @@ Las reglas salen siempre del **SRD 5.2.1 en español**. Los textos de reglas que
 | `datos/creacion.js` | `window.CREACION`: clases, especies, trasfondos, dotes, armas, maestrías… (≈ 210 KB). Generado. |
 | `datos/resumenes.js` | `window.RESUMENES`: frase clave de cada conjuro para el PDF. Generado. |
 | `iconos/` | Icono SVG y PNG de 192 y 512 px. |
+| `reglas/SRD-5.2.1-es.pdf` | El PDF del SRD 5.2.1 en español (≈ 9 MB, CC BY 4.0), del que salen todos los datos. Se enlaza desde Ajustes → Reglas y desde el README. **No está en `ARCHIVOS`** (sería demasiado para la caché inicial): el *service worker* lo guarda la primera vez que se abre con internet. |
 | `README.md` | Guía para usuarios. |
 | `DOCUMENTACION-TECNICA.md` | Este documento. |
 | `CLAUDE.md` | Resumen corto para asistentes de IA, que remite a este documento. |
@@ -97,12 +98,12 @@ La carpeta de trabajo del autor contiene `app/` (el repositorio) y, además:
 
 | Carpeta | Qué contiene |
 |---|---|
-| `Reglas/` | El PDF del SRD 5.2.1 en español, del que salen los datos. |
+| `Reglas/` | El PDF original del SRD 5.2.1 en español (la misma copia está en el repositorio, en `reglas/`). |
 | `ejemplos-hoja/` | PDF de ejemplo usados para diseñar la hoja. |
 | `.claude/launch.json` | Configuración del servidor local («servidor», puerto 8123). |
 | `LEEME.md` | Guía para el autor sobre cómo publicar en GitHub Pages. |
 
-**Estas carpetas no están en GitHub.** Con el repositorio basta para probar la app y lanzar las pruebas automáticas. Para regenerar los datos del SRD hace falta además el PDF del SRD 5.2.1 en español (ver [§19](#19-herramientas-de-extracción-del-srd)).
+**Estas carpetas no están en GitHub**, pero no hacen falta: con el repositorio basta para probar la app, lanzar las pruebas automáticas y regenerar los datos del SRD (ver [§19](#19-herramientas-de-extracción-del-srd)).
 
 ## 4. Arranque
 
@@ -804,7 +805,7 @@ Los procesos largos (más de 45 s) conviene lanzarlos con `setTimeout`, guardar 
 ## 18. Publicar una versión nueva
 
 1. Haz los cambios dentro de `app/`.
-2. **Cambia `VERSION` en `sw.js`** (`encuentros-v37` → `encuentros-v38`).
+2. **Cambia `VERSION` en `sw.js`** (`encuentros-v38` → `encuentros-v39`).
 3. Haz el *commit* y súbelo a `main` del repositorio `BboyAndrinho/encuentros`.
 4. GitHub Pages lo publica en 1 o 2 minutos. Para comprobarlo, abre `https://bboyandrinho.github.io/encuentros/sw.js` y mira que muestre la versión nueva.
 5. Los móviles verán el aviso de versión nueva al volver a abrir la app con conexión.
@@ -815,7 +816,7 @@ Los mensajes de *commit* siguen el formato `vNN: qué cambia, en español`.
 
 Están en `herramientas/`. Los datos ya generados están en `datos/`, así que normalmente no hace falta volver a usarlas.
 
-`herramientas/salida/` es donde el servidor local guarda lo que se le envía. En GitHub solo está `tablas.json`. El resto se vuelve a generar y está en `.gitignore`: `srd_lineas.json` (unos 4 MB), `srd.js`, `creacion.json`/`creacion.js` y `datos-prueba.json`. El PDF del SRD 5.2.1 en español tampoco está en el repositorio; para regenerar los datos se puede poner dentro de `herramientas/salida/` (está ignorado) y abrirlo con el servidor local.
+`herramientas/salida/` es donde el servidor local guarda lo que se le envía. En GitHub solo está `tablas.json`. El resto se vuelve a generar y está en `.gitignore`: `srd_lineas.json` (unos 4 MB), `srd.js`, `creacion.json`/`creacion.js` y `datos-prueba.json`. El PDF del SRD 5.2.1 en español está en `reglas/SRD-5.2.1-es.pdf`; con el servidor local se abre en `/reglas/SRD-5.2.1-es.pdf`.
 
 La extracción se hizo a mano, paso a paso, desde la consola del navegador: `extraer(url, desde, hasta, 'srd_lineas.json')` en `extraer.html`, y luego, con ese resultado cargado en `window.D`, las funciones `parsearSRD()` y `parsear*()` de `parsear.js`. No hay un comando único que lo regenere todo.
 
