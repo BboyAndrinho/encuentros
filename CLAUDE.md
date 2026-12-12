@@ -14,3 +14,4 @@ Reglas básicas:
   2. haz el *commit* y súbelo a `main`;
   3. comprueba el `sw.js` publicado en https://bboyandrinho.github.io/encuentros/sw.js.
 - Archivo nuevo de la app: añádelo a `index.html` y a `ARCHIVOS` en `sw.js`.
+- Pruebas: `herramientas/` (servidor local y *scripts* de prueba; ver la sección «Pruebas» de la documentación técnica). No forman parte de la app publicada.

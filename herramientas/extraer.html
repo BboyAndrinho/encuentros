@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Extractor SRD</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+<pre id="log">Preparado.</pre>
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const log = (m) => { document.getElementById('log').textContent += '\n' + m; };
+
+async function extraer(url, desde, hasta, nombre) {
+  const pdf = await pdfjsLib.getDocument(url).promise;
+  hasta = Math.min(hasta || pdf.numPages, pdf.numPages);
+  const fuentes = {};
+  const paginas = [];
+  for (let p = desde || 1; p <= hasta; p++) {
+    const page = await pdf.getPage(p);
+    await page.getOperatorList();
+    const vp = page.getViewport({ scale: 1 });
+    const tc = await page.getTextContent();
+    const items = [];
+    for (const it of tc.items) {
+      if (!it.str) continue;
+      const [a, b, c, d, x, y] = it.transform;
+      if (!fuentes[it.fontName]) {
+        let real = '';
+        try { real = page.commonObjs.get(it.fontName).name; } catch (e) {}
+        fuentes[it.fontName] = real;
+      }
+      items.push({ x, y, w: it.width, s: Math.round(Math.hypot(c, d) * 10) / 10, f: it.fontName, t: it.str });
+    }
+    const mitad = vp.width / 2;
+    for (const it of items) it.c = it.x < mitad - 5 ? 0 : 1;
+    items.sort((a, b) => a.c - b.c || b.y - a.y || a.x - b.x);
+    const lineas = [];
+    let cur = null;
+    for (const it of items) {
+      if (cur && cur.c === it.c && Math.abs(cur.y - it.y) < 2.5) {
+        const ult = cur.seg[cur.seg.length - 1];
+        if (ult[0] === it.f) ult[1] += it.t; else cur.seg.push([it.f, it.t]);
+      } else {
+        cur = { c: it.c, y: Math.round(it.y), x: Math.round(it.x), s: it.s, seg: [[it.f, it.t]] };
+        lineas.push(cur);
+      }
+    }
+    paginas.push({ p, w: vp.width, h: vp.height, l: lineas });
+    if (p % 20 === 0) log('Página ' + p + ' de ' + hasta);
+  }
+  const datos = { numPages: pdf.numPages, fuentes, paginas };
+  if (nombre) {
+    await fetch('/__guardar?nombre=' + encodeURIComponent(nombre), { method: 'POST', body: JSON.stringify(datos) });
+    log('Guardado ' + nombre);
+  }
+  return { numPages: pdf.numPages, extraidas: paginas.length };
+}
+</script>
+</body>
+</html>

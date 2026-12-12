@@ -1,0 +1,4 @@
+# Resultados de las herramientas que se pueden volver a generar (o son copias de app/datos e iconos).
+# Solo se guarda tablas.json, que usan las pruebas.
+herramientas/salida/*
+!herramientas/salida/tablas.json

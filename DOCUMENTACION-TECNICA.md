@@ -88,6 +88,8 @@ Las reglas salen siempre del **SRD 5.2.1 en español**. Los textos de reglas que
 | `README.md` | Guía para usuarios. |
 | `DOCUMENTACION-TECNICA.md` | Este documento. |
 | `CLAUDE.md` | Resumen corto para asistentes de IA, que remite a este documento. |
+| `herramientas/` | Extractor del PDF, parseadores, servidor local de pruebas y *scripts* de pruebas automáticas (ver [§17](#17-pruebas) y [§19](#19-herramientas-de-extracción-del-srd)). No forman parte de la app: no están en `index.html` ni en `ARCHIVOS` de `sw.js`. |
+| `.gitignore` | Deja fuera de GitHub los resultados de `herramientas/salida/` que se pueden volver a generar (solo se sube `tablas.json`). |
 
 ### Fuera del repositorio (carpeta local del autor)
 
@@ -96,12 +98,11 @@ La carpeta de trabajo del autor contiene `app/` (el repositorio) y, además:
 | Carpeta | Qué contiene |
 |---|---|
 | `Reglas/` | El PDF del SRD 5.2.1 en español, del que salen los datos. |
-| `herramientas/` | Extractor del PDF, parseadores, servidor local de pruebas y *scripts* de pruebas automáticas (ver [§17](#17-pruebas) y [§19](#19-herramientas-de-extracción-del-srd)). |
 | `ejemplos-hoja/` | PDF de ejemplo usados para diseñar la hoja. |
 | `.claude/launch.json` | Configuración del servidor local («servidor», puerto 8123). |
 | `LEEME.md` | Guía para el autor sobre cómo publicar en GitHub Pages. |
 
-**Estas carpetas no están en GitHub.** Si solo tienes el repositorio, la app funciona igual, pero no puedes regenerar los datos del SRD ni lanzar las pruebas automáticas.
+**Estas carpetas no están en GitHub.** Con el repositorio basta para probar la app y lanzar las pruebas automáticas. Para regenerar los datos del SRD hace falta además el PDF del SRD 5.2.1 en español (ver [§19](#19-herramientas-de-extracción-del-srd)).
 
 ## 4. Arranque
 
@@ -771,7 +772,7 @@ Añádelo a `index.html` (en el orden correcto) y a `ARCHIVOS` en `sw.js`.
 
 ## 17. Pruebas
 
-No hay un *framework* de pruebas. Las pruebas son *scripts* que se inyectan en la app abierta en el navegador. Están en `herramientas/`, **fuera del repositorio**.
+No hay un *framework* de pruebas. Las pruebas son *scripts* que se inyectan en la app abierta en el navegador. Están en `herramientas/`, dentro del repositorio.
 
 ### Servidor local
 
@@ -779,7 +780,7 @@ No hay un *framework* de pruebas. Las pruebas son *scripts* que se inyectan en l
 powershell -NoProfile -ExecutionPolicy Bypass -File herramientas\servidor.ps1 -Root . -Port 8123
 ```
 
-Se ejecuta desde la carpeta de trabajo (la que contiene `app/` y `herramientas/`). La app queda en `http://localhost:8123/app/`. Para obligar a recargar el JavaScript, cambia el parámetro: `?b=2`, `?b=3`… Cambiar solo el *hash* no recarga el *script*.
+Se ejecuta desde la raíz del repositorio (la carpeta que contiene `index.html` y `herramientas/`). La app queda en `http://localhost:8123/`. En la carpeta local del autor, `.claude/launch.json` lanza lo mismo con `-Root app`. Para obligar a recargar el JavaScript, cambia el parámetro: `?b=2`, `?b=3`… Cambiar solo el *hash* no recarga el *script*.
 
 El servidor también acepta `POST /__guardar?nombre=archivo` para guardar resultados en `herramientas/salida/`.
 
@@ -812,14 +813,18 @@ Los mensajes de *commit* siguen el formato `vNN: qué cambia, en español`.
 
 ## 19. Herramientas de extracción del SRD
 
-Están en `herramientas/`, fuera del repositorio. Los datos ya generados están en `app/datos/`, así que normalmente no hace falta volver a usarlas.
+Están en `herramientas/`. Los datos ya generados están en `datos/`, así que normalmente no hace falta volver a usarlas.
+
+`herramientas/salida/` es donde el servidor local guarda lo que se le envía. En GitHub solo está `tablas.json`. El resto se vuelve a generar y está en `.gitignore`: `srd_lineas.json` (unos 4 MB), `srd.js`, `creacion.json`/`creacion.js` y `datos-prueba.json`. El PDF del SRD 5.2.1 en español tampoco está en el repositorio; para regenerar los datos se puede poner dentro de `herramientas/salida/` (está ignorado) y abrirlo con el servidor local.
+
+La extracción se hizo a mano, paso a paso, desde la consola del navegador: `extraer(url, desde, hasta, 'srd_lineas.json')` en `extraer.html`, y luego, con ese resultado cargado en `window.D`, las funciones `parsearSRD()` y `parsear*()` de `parsear.js`. No hay un comando único que lo regenere todo.
 
 | Archivo | Qué hace |
 |---|---|
-| `extraer.html` | Se abre en el navegador con el servidor local. Usa pdf.js (desde un CDN) para leer el PDF del SRD y guarda cada línea con sus fragmentos, fuentes (cursiva y negrita) y posiciones en `salida/srd_lineas.json`. También reconstruye las tablas (`salida/tablas.json`). |
-| `tablas.js` | `ZONAS_TABLA`: zonas del PDF (página, rectángulo y columnas) donde hay tablas que el extractor de líneas desordena. Tipos: tabla normal, `quitar` (tabla de clase que sobra), `recuadro` (texto lateral) y `cars` (fila de características de un monstruo). |
+| `extraer.html` | Se abre en el navegador con el servidor local. Usa pdf.js (desde un CDN) para leer el PDF del SRD y guarda cada línea con sus fragmentos, fuentes (cursiva y negrita) y posiciones en `salida/srd_lineas.json`. |
+| `tablas.js` | `ZONAS_TABLA`: zonas del PDF (página, rectángulo y columnas) donde hay tablas que el extractor de líneas desordena. Tipos: tabla normal, `quitar` (tabla de clase que sobra), `recuadro` (texto lateral) y `cars` (fila de características de un monstruo). También define `construirTablas(pdf)`, que lee la posición de cada palabra con pdf.js y rehace esas tablas; el resultado se guardó en `salida/tablas.json`. Para usarla, carga `tablas.js` en la página de `extraer.html`. |
 | `parsear.js` | Se ejecuta en el navegador sobre el resultado de `extraer.html`. Convierte las líneas en monstruos, conjuros, estados, clases, especies, trasfondos, dotes, etc., con HTML limpio (cursivas, negritas, listas y tablas). Escribe `salida/srd.js` y `salida/creacion.json` / `creacion.js`. |
-| `resumenes.pl` y `resumenes-a-mano.txt` | *Script* de Perl que elige las frases clave de cada conjuro (solo frases del propio SRD) y escribe `app/datos/resumenes.js`. El archivo de texto guarda las elecciones hechas a mano. |
+| `resumenes.pl` y `resumenes-a-mano.txt` | *Script* de Perl que elige las frases clave de cada conjuro (solo frases del propio SRD) y escribe `datos/resumenes.js`. Se ejecuta desde la raíz del repositorio: `perl herramientas/resumenes.pl`. El archivo de texto guarda las elecciones hechas a mano. |
 | `servidor.ps1` | Servidor web local en PowerShell (ver [§17](#17-pruebas)). |
 
 Algunos textos del SRD en español tenían erratas o párrafos fuera de sitio. Se corrigieron a mano en los datos (también en `herramientas/salida/`). Si se regeneran los datos, hay que repetir esas correcciones.
@@ -829,7 +834,7 @@ Algunos textos del SRD en español tenían erratas o párrafos fuera de sitio. S
 - **Los datos solo están en el teléfono.** No hay sincronización entre dispositivos; para pasar los datos a otro dispositivo se usa la copia de seguridad.
 - **El deshacer del combate solo dura mientras la app está abierta** (`pilasDeshacer` está en memoria) y guarda las 50 últimas acciones.
 - `app.js` es un archivo grande a propósito: sin herramientas de compilación, un solo archivo es más fácil de servir y cachear. Está dividido en bloques con comentarios `// ====`.
-- **Sin pruebas en el repositorio:** las pruebas automáticas viven en `herramientas/` (local).
+- **Pruebas fuera de la app publicada:** las pruebas automáticas están en `herramientas/` y se lanzan a mano en el servidor local; no hay integración continua.
 - **El texto del SRD se analiza con expresiones regulares** (ataques de monstruos, usos/día, recarga, inmunidades). Un monstruo con un formato raro puede no detectarse bien; entonces el máster lo ajusta a mano.
 - **Experiencia:** la app calcula la dificultad con los PX, pero el resumen del combate no reparte experiencia (decisión del autor).
 - **Tabla por niveles:** la hoja no muestra la tabla de rasgos por nivel de la clase (decisión del autor).

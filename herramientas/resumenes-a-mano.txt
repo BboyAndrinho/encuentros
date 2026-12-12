@@ -1,0 +1,203 @@
+abrir 0 2
+acelerar 0 1 3
+adivinacion 0 1 2
+agrandar-reducir 0 2 5 8 9 12
+alarma 1 2
+aliado-planar 0 1 4
+alterar-el-propio-aspecto 0 3 5 6 8 10 11
+alterar-los-recuerdos 1 3 7
+alzar-a-los-muertos 0 1
+animar-a-los-muertos 0 1 6
+animar-objetos 0 4
+antipatia-simpatia 0 2 3 4 6
+arma-espiritual 0 1 2
+asesino-fantasmal 1 2 3 4
+aspectos-animales 0 1 7
+aura-magica-de-arcanista 0 1
+baile-irresistible 0 2 3
+barrera-de-cuchillas 1 3
+bola-de-fuego 0 1
+bola-de-fuego-de-explosion-retardada 0 1 2 3
+buenas-bayas 0 1
+burla-danina 1
+calentar-metal 0 2 3
+calmar-emociones 0 2
+cambiar-de-forma 0 1 3
+campo-antimagia 0 1
+caparazon-antivida 0 1
+castigo-abrasador 0 1 3
+cautiverio 0 1 3
+circulo-magico 0 2 3 5
+clon 1 3
+compulsion 0 1 2
+conjurar-animales 0 4 5
+conjurar-elemental 0 3 4
+conjurar-feerico 0 2 3
+conjurar-seres-del-bosque 0 1 2
+conocer-las-leyendas 0 1
+consagrar 0 5
+contactar-con-otro-plano 0 2 3 6
+contagio 1 3 4
+contingencia 0 1
+contrahechizo 0 1 2
+creacion 0 1 2
+crear-muerto-viviente 0 1 2 7
+crear-o-destruir-agua 0 1 3 4
+crecimiento-vegetal 2 3 4 5 7 8
+cuchillo-de-hielo 1 2 4
+de-la-carne-a-la-piedra 1 2 3 5 7
+deseo 1 2
+desintegrar 0 2 3 6
+despertar 0 1
+desplazamiento 0 1
+desplazamiento-entre-planos 0
+detectar-pensamientos 3 7
+disco-flotante 0 1
+disipar-el-bien-y-el-mal 0 4 8
+disipar-magia 0 1 2 3
+dominar-bestia 0 2 4
+dominar-persona 0 2 4
+dominar-monstruo 0 2 4
+dormir 0 1
+dulce-descanso 0 1
+elementalismo 0 2 5 8
+embelesar 0 2
+encontrar-familiar 0 2 4
+ensueno 0 1 3
+escudo-de-fuego 1 2 3 4
+escudrinar 0 1 4
+esfera-de-llamas 0 1 2
+esfera-elastica 0 1
+esfera-vitriolica 0 1 2 3
+espada-arcana 0 1 2
+espiritus-guardianes 0 4 5 6 7
+excursion-eterea 0 4 5
+explosion-solar 0 1 2 3
+festin-de-heroes 2 4 5
+forma-gaseosa 0 2 3
+fuego-feerico 0 1 3
+geas 0 1 3
+glifo-custodio 0
+globo-de-invulnerabilidad 0 1
+golpe-apresador 0 2 4
+golpe-flamigero 1
+grasa 0 1 2
+guardas-y-guardias 0 2 4
+guardian-de-la-fe 0 2
+hechizar-monstruo 0 1 2 3
+hechizar-persona 0 1 2 3
+hoja-de-fuego 0 2 3
+identificar 0 1 4
+imagen-multiple 0 2 3
+impacto-certero 0 1 2
+insecto-gigante 0 1 4
+invertir-la-gravedad 0 1 2
+invocacion-instantanea 0 3 4
+invocar-dragon 0 2
+jaula-de-fuerza 0 1 5
+laberinto 0 1 2 3
+levitar 0 1 3
+libertad-de-movimiento 0 1 2
+localizar-criatura 0 1
+localizar-objeto 0 1
+luces-danzantes 0 3 4
+luz 0 1
+mal-de-ojo 1 3 4 5 6 9 10
+mano-arcana 0 5
+mano-de-mago 0 3 6
+mastin-fiel 0 5 6
+mensaje 0 1
+mover-la-tierra 0 1
+muro-de-espinas 0 4
+muro-de-fuego 1 3
+muro-de-fuerza 0 3 7 8
+muro-de-hielo 0 4
+muro-de-piedra 0 1
+muro-prismatico 0 6 7
+ojo-arcano 0 1 2
+orden-imperiosa 0 1 2 4 6 8 10
+oscuridad 0 1
+palabra-divina 1 2
+paso-arboreo 0 4 6
+pequena-choza 0 2 3 4
+perdicion 0 1
+plaga-de-insectos 0 2 3
+polimorfar 1 2 5
+polimorfar-verdadero 0 1 3
+prestidigitacion 0 2 5 7 9 11 13
+prohibicion 0 5
+proyectar-imagen 0 1 4 5
+puerta-dimensional 0 1
+ralentizar 0 1 2
+rayo-de-luna 0 2 3
+rayo-debilitador 1 2 3 4
+recado 0 1
+reencarnar 0 1
+restablecimiento-mayor 0 1 2 3 4
+risa-horrible 0 1 3 5
+saber-druidico 0 1 4 6 8
+sanctasanctorum-privado 0 2 5 6
+santuario 1 3
+shillelagh 1 2
+simbolo 0 4
+simulacro 0 2
+sugestion 0 2 3
+sugestion-en-masa 0 2 3
+susurros-discordantes 0 1 2 3
+taumaturgia 0 2 4 6 8 11 13
+telequinesis 0 5 6
+teletransporte 0 2 4
+tentaculos-negros 0 1 2 3
+terremoto 1 2 3 4
+texto-ilusorio 0 1 2
+toque-vampirico 1 2 3
+tormenta-de-aguanieve 0 2 3
+tormenta-de-fuego 0 1 2
+tormenta-de-la-venganza 0 1
+tormenta-de-meteoritos 0 1 2
+truco-de-la-cuerda 1 3 4
+tsunami 0 1 2
+urna-magica 0 5 6
+viajar-con-el-viento 0 1
+voluta-estelar 1 2
+zona-de-la-verdad 0 1 2
+apariencia 0 1 2
+imponer-maldicion 0 2 3 5
+fuerza-fantasmal 1 2
+enmaranar 0 1 2
+guarda-contra-la-muerte 0 1
+proteccion-contra-el-bien-y-el-mal 0 2 3
+llamar-al-relampago 0 2 3
+maleficio 0 1 2 3
+ola-atronadora 1 2 3
+telarana 1 2 5
+terror 0 1
+mensajero-animal 0 1
+volar 0 1
+corcel-fantasma 0 1
+hablar-con-los-muertos 0 3
+nube-apestosa 0 2 3
+patron-hipnotico 2 3
+crecimiento-espinoso 0 1 2
+ofuscacion 1 2 5
+controlar-agua 0
+portal 0 4
+cofre-oculto 0 3
+palabra-de-poder-sanar 0 1 2
+sugestion - Por ejemplo, podrías decir: “Ve a por la llave de la cámara del tesoro de la secta y tráemela”, o quizá “deja de luchar, vete pacíficamente de la biblioteca y no vuelvas”. 
+sugestion-en-masa - Por ejemplo, podrías decir: “Id hasta el pueblo por ese camino y ayudad a sus habitantes a recoger la cosecha hasta que atardezca”, o quizá “no es momento de luchar; soltad las armas, poneos a bailar y no paréis hasta dentro de una hora”. 
+antipatia-simpatia - La elección de antipatía o simpatía determina lo que le sucede a una criatura si falla la salvación: 
+antipatia-simpatia -  de tamaño Enorme o más pequeño
+puerta-dimensional - , como “60 m en línea recta hacia abajo” o “90 m hacia arriba y hacia el noroeste en un ángulo de 45 grados”
+conocer-las-leyendas -  Esta información pueden ser detalles importantes, revelaciones simpáticas o incluso conocimiento secreto que no es de dominio público.
+dominar-bestia - , como “ataca a esa criatura”, “muévete hacia allí” o “tráeme ese objeto”
+dominar-persona - , como “ataca a esa criatura”, “muévete hacia allí” o “tráeme ese objeto”
+dominar-monstruo - , como “ataca a esa criatura”, “muévete hacia allí” o “tráeme ese objeto”
+mensajero-animal - , como “una persona que lleva un uniforme de guardia de la ciudad” o “una enana pelirroja con un gorro puntiagudo”
+circulo-magico - El círculo afecta a una criatura del tipo elegido de las siguientes formas: 
+conjurar-elemental -  si el espíritu no tiene ninguna criatura apresada
+forma-gaseosa - , junto con todo lo que lleve o vista,
+geas -  o le impides realizar una acción o actividad, según desees
+acelerar - , debido a una ola de somnolencia que lo afecta
+conjurar-feerico - , y tanto el espíritu como tú seréis el origen de su miedo
+bola-de-fuego -  y luego estalla con un rugido sordo en una explosión ardiente
