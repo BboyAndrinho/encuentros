@@ -248,7 +248,7 @@ body.con-nav #pie { bottom: calc(60px + env(safe-area-inset-bottom)); padding-bo
 .aviso.malo { background: color-mix(in srgb, var(--peligro) 16%, var(--superficie)); border-color: color-mix(in srgb, var(--peligro) 45%, transparent); }
 .cartas { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 .carta {
-  display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px;
+  display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px;
   background: var(--superficie); border: 1px solid var(--borde); border-left: 5px solid var(--enemigo);
   cursor: pointer; position: relative; scroll-margin: 90px;
 }
@@ -267,9 +267,13 @@ body.con-nav #pie { bottom: calc(60px + env(safe-area-inset-bottom)); padding-bo
 .ini-total small { font-size: .65rem; font-weight: 600; color: var(--suave); }
 .carta.caido { opacity: .45; }
 .carta.caido .c-nom { text-decoration: line-through; }
-.c-ini { width: 40px; text-align: center; font-size: 1.35rem; font-weight: 800; flex: none; }
+.c-ini { width: 34px; text-align: center; font-size: 1.35rem; font-weight: 800; flex: none; }
 .c-cuerpo { flex: 1; min-width: 0; }
-.c-nom { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-nom { display: flex; align-items: flex-start; gap: 2px; font-weight: 700; }
+.c-nom > span { flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: break-word; line-height: 1.25; }
+.c-num { flex: none; min-width: 22px; margin-right: 3px; padding: 0 6px; border-radius: 99px; text-align: center; background: var(--superficie2); font-size: .95rem; line-height: 1.3; }
+.c-lapiz { width: 24px; height: 24px; margin: -2px -4px -4px 0; color: var(--suave); }
+.c-lapiz .ic { width: 15px; height: 15px; }
 .c-est { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .est {
   display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 999px; font-size: .74rem; font-weight: 700;
@@ -279,9 +283,12 @@ body.con-nav #pie { bottom: calc(60px + env(safe-area-inset-bottom)); padding-bo
 .est.conc { background: color-mix(in srgb, var(--pj) 25%, var(--superficie)); }
 .est.gris { background: var(--superficie2); color: var(--suave); }
 .est.muerte { background: color-mix(in srgb, var(--peligro) 28%, var(--superficie)); }
-.c-der { width: 84px; flex: none; text-align: right; }
-.c-ca { font-size: .78rem; color: var(--suave); font-weight: 700; display: flex; align-items: center; justify-content: flex-end; gap: 3px; }
-.c-ca .ic { width: 14px; height: 14px; }
+.c-der { width: 74px; flex: none; text-align: right; }
+/* CA: un escudo grande con el número dentro, para verla de un vistazo */
+.c-ca { position: relative; width: 42px; height: 46px; flex: none; display: grid; place-items: center; }
+.c-ca svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: color-mix(in srgb, var(--texto) 9%, var(--superficie)); stroke: var(--texto); stroke-width: 1.4; stroke-linejoin: round; }
+.c-ca small { position: absolute; top: 7px; left: 0; right: 0; text-align: center; font-size: .55rem; font-weight: 800; letter-spacing: .05em; color: var(--suave); }
+.c-ca b { position: relative; margin-top: 7px; font-size: 1.25rem; font-weight: 800; line-height: 1; }
 .c-pg { font-weight: 800; font-size: 1.15rem; }
 .c-pg small { font-weight: 600; color: var(--suave); font-size: .78rem; }
 .c-pg em { font-style: normal; color: var(--pj); font-size: .8rem; margin-left: 2px; }
@@ -671,3 +678,14 @@ body.seleccionando #vista .btn { opacity: .35; }
 .maestria { padding: 1px 8px; border-radius: 99px; font-size: .76rem; font-weight: 700; border: 1px solid var(--acento); background: color-mix(in srgb, var(--acento) 18%, var(--superficie)); }
 .maestria.no { border-color: var(--borde); background: none; color: var(--suave); font-weight: 600; }
 details.arma .acc-txt .btn { margin: 4px 0 2px; }
+
+/* ===== Marcas (Marca del cazador, Maleficio…) y estados que se pueden tocar ===== */
+button.est { border: 0; cursor: pointer; font-family: inherit; }
+.est .ic { width: 12px; height: 12px; }
+.est.marca { background: color-mix(in srgb, var(--acento) 30%, var(--superficie)); }
+.fila-marca { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--borde); }
+.fila-marca .fm-txt { flex: 1; min-width: 0; }
+.fila-marca .fm-txt > b .ic, h3 .ic { width: 16px; height: 16px; vertical-align: -2px; color: var(--acento); }
+.marca-nota { padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--acento) 14%, var(--superficie)); font-weight: 600; }
+.botonera.col .btn small { font-weight: 500; opacity: .8; }
+.marcar-pagos .btn { flex-direction: column; gap: 0; line-height: 1.2; }

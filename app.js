@@ -34,6 +34,7 @@ const IC = {
   ajustes: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
   espadas: '<path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/><path d="M9.5 17.5L21 6V3h-3L6.5 14.5"/><path d="M11 19l-6-6"/><path d="M8 16l-4 4"/><path d="M5 21l-2-2"/>',
   escudo: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+  diana: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>',
   logo: '<path d="M12 2l8.7 5v10L12 22l-8.7-5V7z"/><path d="M12 2L7 11h10z"/><path d="M7 11l5 11 5-11"/><path d="M3.3 7L7 11M20.7 7L17 11"/>',
   siguiente: '<path d="M9 18l6-6-6-6"/>',
   menos: '<path d="M5 12h14"/>',
@@ -758,7 +759,7 @@ function filaPrep(p) {
   const t = totalIni(p);
   return `<div class="fila-prep ${p.tipo}${p.aliado ? ' aliado' : ''}">
     <div class="fp-cab">
-      <button class="fp-nom" data-a="editarPart" data-pid="${p.id}">${esc(p.nombre)}</button>
+      <button class="fp-nom" data-a="editarPart" data-pid="${p.id}">${esc(p.nombre)}</button>${p.tipo !== 'pj' ? `<button class="icono peq" data-a="renombrar" data-pid="${p.id}" aria-label="Cambiar el nombre">${ic(IC.editar)}</button>` : ''}
       <span class="fp-stats">CA ${p.ca ?? '—'} · PG ${p.pg}/${p.pgMax}${p.vd ? ` · VD ${p.vd}` : ''}</span>
       <button class="icono peq" data-a="quitarPart" data-pid="${p.id}" aria-label="Quitar">${ic(IC.cerrar)}</button>
     </div>
@@ -806,6 +807,11 @@ VISTAS.encuentro = id => {
   return { titulo: enc.nombre, atras: '#/encuentros', html, pie };
 };
 
+// Nombre en la carta: si acaba en número («Bandido 3»), el número se ve siempre aunque el nombre se corte
+function htmlNombreCarta(n) {
+  const m = String(n).match(/^(.*\S)\s+(\d+)$/);
+  return m ? `<b class="c-num">${m[2]}</b><span>${esc(m[1])}</span>` : `<span>${esc(n)}</span>`;
+}
 function carta(enc, p) {
   const actual = enc.combate.turnoId === p.id;
   const t = totalIni(p);
@@ -816,13 +822,18 @@ function carta(enc, p) {
     chips.push(p.muerte.ko >= 3 ? `<span class="est muerte">Muerto</span>` : p.estable ? `<span class="est gris">Estable</span>` : `<span class="est muerte">Salv. muerte ${p.muerte.ok}✓ ${p.muerte.ko}✗</span>`);
   }
   if (p.conc) chips.push(`<span class="est conc">Concentración</span>`);
-  for (const s of p.estados) chips.push(`<span class="est">${esc(s.nombre)}${s.nivel ? ' ' + s.nivel : ''}${s.rondas != null ? ` <b>${s.rondas}</b>` : ''}</span>`);
+  for (const s of p.estados) {
+    const txt = `${esMarca(s) ? ic(IC.diana) : ''}${esc(s.nombre)}${s.nivel ? ' ' + s.nivel : ''}${s.rondas != null ? ` <b>${s.rondas}</b>` : ''}`;
+    // Las marcas y los estados del SRD se pueden tocar para ver qué significan
+    chips.push(esMarca(s) || s.maestria || EST.has(s.id) ? `<button class="est${esMarca(s) ? ' marca' : ''}" data-a="verMarca" data-pid="${p.id}" data-uid="${s.uid}">${txt}</button>` : `<span class="est">${txt}</span>`);
+  }
   if (p.reaccion) chips.push(`<span class="est gris">Reacción usada</span>`);
   if (p.leg) chips.push(`<span class="est gris">Leg. ${p.leg.max - p.leg.usadas}/${p.leg.max}</span>`);
   return `<div class="carta ${p.tipo}${p.aliado ? ' aliado' : ''}${actual ? ' actual' : ''}${p.derrotado || muertoPJ(p) ? ' caido' : ''}" data-a="abrirPart" data-pid="${p.id}" role="button" tabindex="0">
     <div class="c-ini">${t ?? '—'}</div>
-    <div class="c-cuerpo"><div class="c-nom">${esc(p.nombre)}</div>${chips.length ? `<div class="c-est">${chips.join('')}</div>` : ''}</div>
-    <div class="c-der"><div class="c-ca">${ic(IC.escudo)}${p.ca ?? '—'}</div><div class="c-pg ${nivel}">${p.pg}<small>/${p.pgMax}</small>${p.pgTemp ? `<em>+${p.pgTemp}</em>` : ''}</div><div class="barra ${nivel}"><i style="width:${pct}%"></i></div></div>
+    <div class="c-cuerpo"><div class="c-nom">${htmlNombreCarta(p.nombre)}${p.tipo !== 'pj' ? `<button class="icono c-lapiz" data-a="renombrar" data-pid="${p.id}" aria-label="Cambiar el nombre">${ic(IC.editar)}</button>` : ''}</div>${chips.length ? `<div class="c-est">${chips.join('')}</div>` : ''}</div>
+    <div class="c-ca" aria-label="Clase de armadura ${p.ca ?? '—'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><small>CA</small><b>${p.ca ?? '—'}</b></div>
+    <div class="c-der"><div class="c-pg ${nivel}">${p.pg}<small>/${p.pgMax}</small>${p.pgTemp ? `<em>+${p.pgTemp}</em>` : ''}</div><div class="barra ${nivel}"><i style="width:${pct}%"></i></div></div>
     ${modoReordenar ? `<div class="c-orden"><button class="icono peq" data-a="subir" data-pid="${p.id}" aria-label="Subir">▲</button><button class="icono peq" data-a="bajar" data-pid="${p.id}" aria-label="Bajar">▼</button></div>` : ''}
   </div>`;
 }
@@ -1050,7 +1061,7 @@ function htmlLanzar(c, pj) {
   }
   if (pj.pacto && pj.pacto.max && pj.pacto.nivel >= c.nivel) {
     const q = pj.pacto.max - (pj.pacto.usados || 0);
-    ops.push(`<button class="btn peq" data-a="lanzarConj" data-k="pacto" ${q > 0 ? '' : 'disabled'}>Pacto (nivel ${pj.pacto.nivel}) <small>· quedan ${q}/${pj.pacto.max}</small></button>`);
+    ops.push(`<button class="btn peq" data-a="lanzarConj" data-k="pacto" ${q > 0 ? '' : 'disabled'}>Pacto (nivel ${pj.pacto.nivel}) <small>quedan ${q}/${pj.pacto.max}</small></button>`);
   }
   return `<div class="lanzar"><b>${esc(pj.nombre)} lo lanza con un espacio de…</b>
     ${ops.length ? `<div class="botonera">${ops.join('')}</div>${c.concentracion ? '<p class="nota" style="margin:0">Requiere concentración: se marcará en su ficha del combate.</p>' : ''}` : `<p class="nota" style="margin:4px 0 0">No tiene espacios de nivel ${c.nivel} o superior en su perfil.</p>`}</div>`;
@@ -1382,7 +1393,7 @@ function hojaParticipante(pid) {
       const ctrl = s.id === 'cansancio'
         ? `<button class="icono peq" data-a="estNivel" data-pid="${p.id}" data-uid="${s.uid}" data-d="-1">−</button><b>${s.nivel || 1}</b><button class="icono peq" data-a="estNivel" data-pid="${p.id}" data-uid="${s.uid}" data-d="1">+</button>`
         : s.rondas != null ? `<button class="icono peq" data-a="estRondas" data-pid="${p.id}" data-uid="${s.uid}" data-d="-1">−</button><b>${s.rondas}</b><button class="icono peq" data-a="estRondas" data-pid="${p.id}" data-uid="${s.uid}" data-d="1">+</button>` : '';
-      return `<div class="fila-est"><div class="est-txt">${EST.has(s.id) ? `<button class="est-nom" data-a="verEstado" data-id="${s.id}">${esc(s.nombre)}</button>` : `<b>${esc(s.nombre)}</b>`}${s.id === 'cansancio' ? ` (nivel ${s.nivel || 1})` : ''}
+      return `<div class="fila-est"><div class="est-txt">${EST.has(s.id) && !s.maestria ? `<button class="est-nom" data-a="verEstado" data-id="${s.id}">${esc(s.nombre)}</button>` : esMarca(s) || s.maestria ? `<button class="est-nom" data-a="verMarca" data-pid="${p.id}" data-uid="${s.uid}">${esMarca(s) ? ic(IC.diana) + ' ' : ''}${esc(s.nombre)}</button>` : `<b>${esc(s.nombre)}</b>`}${s.id === 'cansancio' ? ` (nivel ${s.nivel || 1})` : ''}
         <span class="est-dur">${dur}${s.ts ? ` · TS de ${CARS_LARGO[s.ts.car]}${s.ts.cd ? ' CD ' + s.ts.cd : ''}` : ''}${s.nota ? ' · ' + esc(s.nota) : ''}</span>
         ${s.origen && partPorId(enc, s.origen) ? `<span class="est-dur est-origen">Lo causa ${esc(partPorId(enc, s.origen).nombre)}${s.vinculo === 'conc' ? ' · termina si pierde la concentración' : s.vinculo === 'cae' ? ' · termina si queda incapacitado o cae' : ''}</span>` : ''}</div>
         <div class="est-acc">${ctrl}<button class="icono peq" data-a="quitarEstado" data-pid="${p.id}" data-uid="${s.uid}" aria-label="Quitar estado">${ic(IC.cerrar)}</button></div></div>`;
@@ -1393,7 +1404,7 @@ function hojaParticipante(pid) {
       <p class="nota" style="margin:4px 0 0">${p.muerte.ko >= 3 ? 'Ha muerto.' : p.estable ? 'Estable: ya no hace tiradas contra muerte.' : 'Tiradas de salvación contra muerte: 10 o más es un éxito. Con un 20 natural recupera 1 PG (usa Curar 1).'}</p>
     </div>` : '';
     return `
-    <div class="hp-cab"><div><h3>${esc(p.nombre)}</h3><div class="sub">${esc(tipoTexto(p))} · CA ${p.ca ?? '—'} · Ini ${totalIni(p) ?? '—'}</div></div><button class="icono" data-a="cerrarHoja" aria-label="Cerrar">${ic(IC.cerrar)}</button></div>
+    <div class="hp-cab"><div><h3>${esc(p.nombre)}${p.tipo !== 'pj' ? ` <button class="icono peq" data-a="renombrar" data-pid="${p.id}" aria-label="Cambiar el nombre">${ic(IC.editar)}</button>` : ''}</h3><div class="sub">${esc(tipoTexto(p))} · CA ${p.ca ?? '—'} · Ini ${totalIni(p) ?? '—'}</div></div><button class="icono" data-a="cerrarHoja" aria-label="Cerrar">${ic(IC.cerrar)}</button></div>
     <div class="pg-grande ${p.pg === 0 ? 'cero' : ''}"><span class="n">${p.pg}</span><span class="de">/ ${p.pgMax} PG</span>${p.pgTemp ? `<span class="temp">+${p.pgTemp} temporales</span>` : ''}</div>
     <div class="barra ${p.pg === 0 ? 'cero' : pct <= 25 ? 'critico' : pct <= 50 ? 'herido' : ''}" style="margin-bottom:12px"><i style="width:${Math.min(100, pct)}%"></i></div>
     <div class="pg-acc">
@@ -1406,7 +1417,7 @@ function hojaParticipante(pid) {
     ${htmlReglas(enc, p)}
     ${htmlEfectosCausados(enc, p)}
     ${m ? htmlCombateMonstruo(m, p) : ''}
-    ${p.tipo === 'pj' ? htmlCarsCombate(pjPorId(p.ref)) + htmlArmasPJ(pjPorId(p.ref), p.id) + htmlRecursosPJ(pjPorId(p.ref), 'combate') + htmlConjurosPJ(pjPorId(p.ref), p.id) : ''}
+    ${p.tipo === 'pj' ? htmlCarsCombate(pjPorId(p.ref)) + htmlArmasPJ(pjPorId(p.ref), p.id) + htmlMarcasPJ(enc, p, pjPorId(p.ref)) + htmlRecursosPJ(pjPorId(p.ref), 'combate') + htmlConjurosPJ(pjPorId(p.ref), p.id) : ''}
     <div class="hp-sec"><div class="bloque-cab"><h4>Estados</h4><button class="btn peq" data-a="anadirEstado" data-pid="${p.id}">${ic(IC.mas)} Estado</button></div>
       ${filasEst || '<p class="nota">Sin estados.</p>'}</div>
     <div class="toggles">
@@ -4418,6 +4429,127 @@ A.maestriaOk = el => {
     registrar(enc, `${obj.nombre}: ${s.nombre} (maestría de ${quien.nombre})`);
   });
   toast(aviso || `${obj.nombre}: ${mid === 'derribar' ? 'derribado' : d.nombre.toLowerCase()} hasta ${mid === 'derribar' ? 'que se levante' : d.momento === 'inicio' ? `el inicio del siguiente turno de ${quien.nombre}` : `el final del siguiente turno de ${quien.nombre}`}`);
+};
+
+// ============ Marcas en un enemigo (Marca del cazador, Maleficio u otra) ============
+// Desde la ficha del jugador en el combate se elige a quién marcar. La marca queda como un estado en
+// esa criatura (con un icono de diana) y dura mientras el jugador mantenga la concentración (SRD:
+// los dos conjuros son de concentración, hasta 1 hora). Si el objetivo cae a 0 PG, el SRD permite
+// pasar la marca a otra criatura con una acción adicional sin volver a lanzar el conjuro: «Mover».
+const MARCAS = {
+  'marca-del-cazador': { nota: q => `${q} le hace 1d6 de daño de fuerza extra cada vez que le acierta y tiene ventaja en Sabiduría (Percepción o Supervivencia) para buscarlo` },
+  maleficio: { car: true, nota: (q, car) => `${q} le hace 1d6 de daño necrótico extra cada vez que le acierta. Tiene desventaja en las pruebas de ${car}` }
+};
+const esMarca = s => s.id === 'marca';
+// Marca que un participante tiene puesta ahora (de un tipo), en cualquier criatura del encuentro
+function marcaActiva(enc, pid, m, nombre) {
+  for (const o of enc.participantes) for (const s of o.estados) if (esMarca(s) && s.origen === pid && (m ? s.marca === m : !s.marca && s.nombre === nombre)) return { o, s };
+  return null;
+}
+function htmlMarcasPJ(enc, p, pj) {
+  if (!pj || !enc) return '';
+  const ids = Object.keys(MARCAS).filter(id => (pj.conjuros || []).includes(id));
+  const otras = [];
+  for (const o of enc.participantes) for (const s of o.estados) if (esMarca(s) && !s.marca && s.origen === p.id) otras.push({ o, s });
+  const fila = (titulo, act, boton) => `<div class="fila-marca"><div class="fm-txt"><b>${ic(IC.diana)} ${esc(titulo)}</b><span class="est-dur">${act ? `Puesta en <b>${esc(act.o.nombre)}</b>` : 'No ha marcado a nadie'}</span></div>${boton}</div>`;
+  return `<div class="hp-sec"><h4 style="margin:0 0 2px">Marcas</h4>
+    ${ids.map(id => { const act = marcaActiva(enc, p.id, id); return fila(CONJ.get(id).nombre, act, `<button class="btn peq" data-a="marcar" data-pid="${p.id}" data-m="${id}">${act ? 'Mover' : 'Marcar'}</button>`); }).join('')}
+    ${otras.map(x => fila(x.s.nombre, x, `<button class="btn peq" data-a="verMarca" data-pid="${x.o.id}" data-uid="${x.s.uid}">Ver</button>`)).join('')}
+    <button class="btn peq" data-a="marcar" data-pid="${p.id}" data-m="otra" style="margin-top:6px">${ic(IC.mas)} Otra marca</button></div>`;
+}
+function hojaMarcar(pid, m) {
+  const enc = encActual(); const p = enc && partPorId(enc, pid); if (!p) return;
+  const pj = pjPorId(p.ref), c = MARCAS[m] ? CONJ.get(m) : null;
+  const act = c ? marcaActiva(enc, p.id, m) : null;
+  const objs = enc.participantes.filter(o => o.id !== p.id && !o.derrotado).sort((a, b) => (a.tipo === 'pj') - (b.tipo === 'pj'));
+  if (!objs.length) return toast('No hay ninguna otra criatura en el combate');
+  const def = objs.find(o => !act || o.id !== act.o.id) || objs[0];
+  const h = abrirHoja(() => {
+    const pagos = [];
+    if (c) {
+      if (act) pagos.push(`<button class="btn primario" data-a="marcarOk" data-k="mover">Mover la marca <small>no gasta nada</small></button>`);
+      const ep = m === 'marca-del-cazador' && (pj && pj.recursos || []).find(r => r.clave === 'enemigo-predilecto');
+      if (ep) { const q = ep.max - (ep.usados || 0); pagos.push(`<button class="btn" data-a="marcarOk" data-k="rec:${ep.id}" ${q > 0 ? '' : 'disabled'}>Lanzarla con Enemigo predilecto <small>quedan ${q}/${ep.max}</small></button>`); }
+      const esp = pj ? espaciosPJ(pj) : { max: [], usados: [] };
+      for (let n = c.nivel; n <= 9; n++) { const mx = esp.max[n - 1]; if (!mx) continue; const q = mx - (esp.usados[n - 1] || 0); pagos.push(`<button class="btn" data-a="marcarOk" data-k="esp:${n}" ${q > 0 ? '' : 'disabled'}>Lanzarla con un espacio de nivel ${n} <small>quedan ${q}/${mx}</small></button>`); }
+      if (pj && pj.pacto && pj.pacto.max && pj.pacto.nivel >= c.nivel) { const q = pj.pacto.max - (pj.pacto.usados || 0); pagos.push(`<button class="btn" data-a="marcarOk" data-k="pacto" ${q > 0 ? '' : 'disabled'}>Lanzarla con Magia del pacto (nivel ${pj.pacto.nivel}) <small>quedan ${q}/${pj.pacto.max}</small></button>`); }
+      pagos.push(`<button class="btn" data-a="marcarOk" data-k="nada">Ponerla sin gastar nada</button>`);
+    } else pagos.push(`<button class="btn primario" data-a="marcarOk" data-k="nada">Poner la marca</button>`);
+    return `<div class="hp-cab"><div><h3>${ic(IC.diana)} ${c ? esc(c.nombre) : 'Otra marca'}</h3><div class="sub">${esc(p.nombre)}${act ? ` · ahora en ${esc(act.o.nombre)}` : ''}</div></div><button class="icono" data-a="cerrarHoja" aria-label="Cerrar">${ic(IC.cerrar)}</button></div>
+      ${c ? '' : `<label class="campo"><span>Nombre de la marca</span><input id="mc-nombre" placeholder="p. ej. Juramento de enemistad, Presa…"></label>
+        <label class="campo"><span>Qué hace (para recordarlo)</span><input id="mc-nota" placeholder="p. ej. Ventaja en sus ataques contra él"></label>
+        <label class="check"><input type="checkbox" id="mc-conc"> Depende de su concentración</label>`}
+      <div class="campo"><span>${act ? '¿A quién pasa la marca?' : '¿A quién marca?'}</span><div class="chips" id="mc-obj">${objs.map(o => `<button class="chip${o.id === def.id ? ' on' : ''}" data-a="marcarObj" data-id="${o.id}">${esc(o.nombre)}${act && act.o.id === o.id ? ' (ahora)' : ''}</button>`).join('')}</div></div>
+      ${MARCAS[m] && MARCAS[m].car ? `<label class="campo"><span>Característica con desventaja</span><select id="mc-car">${CARS.map(k => `<option value="${k}">${CARS_LARGO[k]}</option>`).join('')}</select></label>` : ''}
+      ${act ? '<p class="nota">Si su objetivo cae a 0 PG, puede pasar la marca a otra criatura con una acción adicional, sin volver a lanzar el conjuro.</p>' : ''}
+      ${c ? '<p class="nota" style="margin-top:0">Es de concentración: si la pierde, la marca desaparece sola.</p>' : ''}
+      <div class="botonera col marcar-pagos">${pagos.join('')}</div>`;
+  }, { fija: true });
+  h.marca = { pid, m };
+}
+A.marcar = el => hojaMarcar(el.dataset.pid, el.dataset.m);
+A.marcarObj = el => { $$('#mc-obj .chip', hojaActual().el).forEach(b => b.classList.toggle('on', b === el)); };
+A.marcarOk = el => {
+  const h = hojaActual(), M = h && h.marca; if (!M) return;
+  const enc = encActual(); const p = partPorId(enc, M.pid); if (!p) return;
+  const pj = pjPorId(p.ref), c = MARCAS[M.m] ? CONJ.get(M.m) : null, k = el.dataset.k;
+  const objB = $('#mc-obj .chip.on', h.el); const obj = objB && partPorId(enc, objB.dataset.id);
+  if (!obj) return toast('Elige a quién marcar');
+  let nombre = c ? c.nombre : '', nota = '', conc = !!c;
+  if (!c) {
+    nombre = $('#mc-nombre', h.el).value.trim(); nota = $('#mc-nota', h.el).value.trim(); conc = $('#mc-conc', h.el).checked;
+    if (!nombre) return toast('Escribe el nombre de la marca');
+  } else nota = MARCAS[M.m].nota(p.nombre, MARCAS[M.m].car ? CARS_LARGO[$('#mc-car', h.el).value] : '');
+  h.cerrar();
+  accionCombate(enc, () => {
+    if (k !== 'mover' && k !== 'nada' && pj) cambiarUsoPJ(pj, k, 1, 'usados');
+    const antes = c ? marcaActiva(enc, p.id, M.m) : marcaActiva(enc, p.id, null, nombre);
+    if (antes) antes.o.estados = antes.o.estados.filter(s => s !== antes.s);
+    if (conc && !p.conc) { p.conc = true; registrar(enc, `${p.nombre} empieza a concentrarse${c ? ' en ' + c.nombre : ''}`); }
+    obj.estados.push(nuevoEstado('marca', { nombre, marca: c ? M.m : null, nota, origen: p.id, vinculo: conc ? 'conc' : null }));
+    registrar(enc, k === 'mover' && antes ? `${p.nombre} pasa ${nombre} de ${antes.o.nombre} a ${obj.nombre}` : `${p.nombre} pone ${nombre} en ${obj.nombre}`);
+  });
+  toast(k === 'mover' ? `${nombre}: ahora en ${obj.nombre}` : `${nombre} en ${obj.nombre}${conc ? ` · ${p.nombre} se concentra` : ''}`);
+};
+// Qué significa un estado, una marca o una marca de maestría (al tocarlo en la carta o en la ficha)
+A.verMarca = el => {
+  const enc = encActual(); const p0 = enc && partPorId(enc, el.dataset.pid); const s0 = p0 && p0.estados.find(x => x.uid === el.dataset.uid); if (!s0) return;
+  if (!esMarca(s0) && !s0.maestria && EST.has(s0.id)) return hojaReglaEstado(s0.id);
+  abrirHoja(() => {
+    const p = partPorId(enc, p0.id); const s = p && p.estados.find(x => x.uid === s0.uid); if (!s) return null;
+    const o = s.origen && partPorId(enc, s.origen), cu = s.cuentaEn && partPorId(enc, s.cuentaEn);
+    const c = s.marca && CONJ.get(s.marca), m = s.maestria && (CR.maestrias || []).find(x => x.id === s.maestria);
+    const dur = s.rondas != null ? `Se quita sola al ${s.momento === 'inicio' ? 'principio' : 'final'} del siguiente turno de ${esc((cu || p).nombre)}.`
+      : s.vinculo === 'conc' && o ? `Dura mientras ${esc(o.nombre)} mantenga la concentración.` : 'Sin límite de tiempo: quítala cuando acabe.';
+    return `<div class="hp-cab"><div><h3>${esMarca(s) ? ic(IC.diana) + ' ' : ''}${esc(s.nombre)}</h3><div class="sub">En ${esc(p.nombre)}${o ? ` · la puso ${esc(o.nombre)}` : ''}</div></div><button class="icono" data-a="cerrarHoja" aria-label="Cerrar">${ic(IC.cerrar)}</button></div>
+      ${s.nota ? `<p class="marca-nota">${esc(s.nota)}</p>` : ''}
+      <p class="nota">${dur}</p>
+      ${c ? `<div class="regla-txt">${c.html}</div>` : m ? `<div class="regla-txt"><p><b>Maestría: ${esc(m.nombre)}.</b> ${esc(m.texto)}</p></div>` : ''}
+      ${s.maestria === 'derribar' && EST.has('derribado') ? `<div class="regla-txt">${EST.get('derribado').html}</div>` : ''}
+      <button class="btn peligro-suave ancho" data-a="quitarEstado" data-pid="${p.id}" data-uid="${s.uid}">Quitar ${esMarca(s) ? 'la marca' : ''}</button>`;
+  });
+};
+// ============ Renombrar a un enemigo del encuentro ============
+A.renombrar = el => {
+  const enc = encActual(); const p = enc && partPorId(enc, el.dataset.pid); if (!p) return;
+  const h = abrirHoja(() => `<div class="hp-cab"><div><h3>Cambiar el nombre</h3><div class="sub">${esc(tipoTexto(p))}</div></div><button class="icono" data-a="cerrarHoja" aria-label="Cerrar">${ic(IC.cerrar)}</button></div>
+    <label class="campo"><span>Nombre</span><input id="rn-nombre" value="${esc(p.nombre)}" enterkeyhint="done" autocomplete="off"></label>
+    <p class="nota" style="margin-top:0">Puedes poner lo que quieras: «Antonio», «1»… Solo cambia en este encuentro.</p>
+    <button class="btn primario ancho" data-a="renombrarOk">Guardar</button>`, {
+    fija: true,
+    alPintar: hh => setTimeout(() => { const i = $('#rn-nombre', hh.el); if (!i) return; i.focus(); i.select(); i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); A.renombrarOk(); } }; }, 80)
+  });
+  h.encId = enc.id; h.pid = p.id;
+};
+A.renombrarOk = () => {
+  const h = hojaActual(); const enc = h && encPorId(h.encId); const p = enc && partPorId(enc, h.pid); if (!p) return;
+  const v = $('#rn-nombre', h.el).value.trim(); if (!v) return toast('Escribe un nombre');
+  h.cerrar();
+  if (v === p.nombre) return;
+  const antes = p.nombre;
+  const hacer = () => { p.nombre = v; p.nombreAuto = false; if (enc.combate) registrar(enc, `${antes} pasa a llamarse ${v}`); };
+  if (enc.combate) accionCombate(enc, hacer); else { hacer(); guardar(); refrescar(); }
+  toast(`Ahora se llama «${v}»`);
 };
 
 // ============ Eventos globales ============
