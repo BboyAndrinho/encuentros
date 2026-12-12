@@ -309,10 +309,17 @@ function crearMonstruos(enc, m, cant) {
   const mismos = enc.participantes.filter(p => p.ref === m.id && p.nombreAuto);
   let max = 0;
   for (const p of mismos) { const r = p.nombre.match(/ (\d+)$/); max = Math.max(max, r ? +r[1] : 1); }
+  // También cuentan los nombres puestos a mano («Bandido 6»), para no repetir ninguno
+  const ocupados = new Set(enc.participantes.map(p => p.nombre));
+  for (const p of enc.participantes) { const r = p.nombre.match(/^(.*) (\d+)$/); if (r && r[1] === m.nombre) max = Math.max(max, +r[2]); }
   const renombrar = mismos.length === 1 && mismos[0].nombre === m.nombre ? mismos[0] : null;
-  const numerar = mismos.length + cant > 1;
+  const numerar = mismos.length + cant > 1 || ocupados.has(m.nombre);
   const nuevos = [];
-  for (let i = 0; i < cant; i++) nuevos.push(participanteDeMon(m, numerar ? `${m.nombre} ${++max}` : m.nombre));
+  for (let i = 0; i < cant; i++) {
+    let n = m.nombre;
+    if (numerar) do { n = `${m.nombre} ${++max}`; } while (ocupados.has(n));
+    ocupados.add(n); nuevos.push(participanteDeMon(m, n));
+  }
   const aplicar = e => {
     if (renombrar) renombrar.nombre = m.nombre + ' 1';
     e.participantes.push(...nuevos);
@@ -359,9 +366,15 @@ function htmlDificultad(d) {
 
 // ============ Combate: lógica de turnos ============
 const pilasDeshacer = {};
+// Espacios de conjuro, Magia del pacto y usos de los jugadores del encuentro (se guardan en su perfil)
+function recursosEnc(enc) {
+  const r = {};
+  for (const p of enc.participantes) if (p.tipo === 'pj') { const pj = pjPorId(p.ref); if (pj) r[pj.id] = { e: pj.espacios ?? null, pa: pj.pacto ?? null, r: pj.recursos ?? null }; }
+  return r;
+}
 function instantanea(enc) {
   const pila = pilasDeshacer[enc.id] ||= [];
-  pila.push(JSON.stringify({ p: enc.participantes, c: enc.combate }));
+  pila.push(JSON.stringify({ p: enc.participantes, c: enc.combate, r: recursosEnc(enc) }));
   if (pila.length > 50) pila.shift();
 }
 function accionCombate(enc, fn) {
@@ -1831,6 +1844,10 @@ A.deshacer = () => {
   if (!pila || !pila.length) return toast('No hay nada que deshacer');
   const s = JSON.parse(pila.pop());
   enc.participantes = s.p; enc.combate = s.c;
+  for (const [id, x] of Object.entries(s.r || {})) {
+    const pj = pjPorId(id); if (!pj) continue;
+    for (const [k, v] of [['espacios', x.e], ['pacto', x.pa], ['recursos', x.r]]) { if (v == null) delete pj[k]; else pj[k] = v; }
+  }
   guardar(); refrescar(); toast('Deshecho');
 };
 A.abrirPart = el => hojaParticipante(el.dataset.pid);
@@ -2033,11 +2050,11 @@ A.lanzarConj = el => {
   const h = hojaActual(); const L = h && h.lanzar; if (!L) return;
   const pj = pjPorId(L.pjId); const c = CONJ.get(L.cid); if (!pj || !c) return;
   const k = el.dataset.k;
-  cambiarUsoPJ(pj, k, 1, 'usados');
   const enc = encActual(); const p = L.pid && partPorId(enc, L.pid);
+  if (!(enc && enc.combate && p)) cambiarUsoPJ(pj, k, 1, 'usados');
   const nivelEsp = k === 'pacto' ? pj.pacto.nivel : +k.slice(4);
   const texto = `${pj.nombre} lanza ${c.nombre} con un espacio de nivel ${nivelEsp}`;
-  if (enc && enc.combate && p) accionCombate(enc, () => { registrar(enc, texto); if (c.concentracion && !p.conc) { p.conc = true; registrar(enc, `${p.nombre} empieza a concentrarse en ${c.nombre}`); } });
+  if (enc && enc.combate && p) accionCombate(enc, () => { cambiarUsoPJ(pj, k, 1, 'usados'); registrar(enc, texto); if (c.concentracion && !p.conc) { p.conc = true; registrar(enc, `${p.nombre} empieza a concentrarse en ${c.nombre}`); } });
   else refrescar();
   h.cerrar();
   const quedan = k === 'pacto' ? pj.pacto.max - pj.pacto.usados : espaciosPJ(pj).max[nivelEsp - 1] - espaciosPJ(pj).usados[nivelEsp - 1];
