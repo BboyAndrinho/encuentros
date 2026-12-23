@@ -109,7 +109,7 @@ Abajo de la lista de personajes están **Descanso corto** y **Descanso largo**:
 - **Descanso largo:** recupera todos los espacios de conjuro y todos los recursos.
 - **Descanso corto:** recupera la Magia del pacto y los recursos que el SRD permite, como indica cada uno.
 
-Los puntos de golpe no cambian aquí: se llevan en cada encuentro. Si tienes **grupos** de personajes, cada grupo tiene sus propios botones de descanso.
+Los puntos de golpe no cambian aquí: se recuperan desde el **grupo de encuentros** (ver [Grupos](#7-grupos)). Si tienes **grupos** de personajes, cada grupo tiene sus propios botones de descanso.
 
 ## 4. Preparar un encuentro
 
@@ -127,7 +127,7 @@ Los puntos de golpe no cambian aquí: se llevan en cada encuentro. Si tienes **g
 - **Lápiz** junto al nombre de un enemigo: le cambias el nombre (por ejemplo, «Antonio» en vez de «Bandido 1»).
 - **Notas del encuentro:** lugar, tácticas, botín…
 - **Añadir a un grupo:** guarda el encuentro dentro de un grupo, por ejemplo «Sesión 3».
-- **Restablecer PG y estados:** deja a todos como nuevos para repetir el encuentro.
+- **Restablecer PG y estados:** deja a todos como nuevos para repetir el encuentro. Si está en un grupo, te pregunta si los jugadores se quedan como están o se curan también (en todo el grupo).
 - **Duplicar:** crea una copia del encuentro.
 - **Resumen del último combate:** al terminar un combate verás cuántos asaltos duró, qué enemigos cayeron, cómo acabó cada jugador y qué efectos siguen activos.
 
@@ -227,6 +227,8 @@ En los textos, los nombres de conjuros en cursiva se pueden tocar para abrirlos.
 
 ## 7. Grupos
 
+> **Para que los jugadores conserven su vida de un encuentro a otro, mete los encuentros de la partida en un mismo grupo.** Más abajo se explica.
+
 Puedes ordenar los personajes y los encuentros en **grupos**: por ejemplo, un grupo por mesa de juego, o un grupo por sesión de una aventura.
 
 - **Nuevo grupo:** crea uno y elige qué meter.
@@ -236,6 +238,17 @@ Puedes ordenar los personajes y los encuentros en **grupos**: por ejemplo, un gr
 - **Grupo de encuentros:**
   - **Añadir encuentros:** mete encuentros que ya tienes o crea uno nuevo dentro.
   - Desde dentro de un encuentro también puedes usar **Añadir a un grupo**.
+
+### La vida de los jugadores pasa de un encuentro a otro
+
+Dentro de un grupo de encuentros, cada jugador es el mismo en todos: comparte los PG, los PG temporales, los estados, la concentración, las tiradas contra muerte, la CA y las notas. Si en el primer combate acaba con 12 PG, empieza el segundo con 12 PG. Los espacios de conjuro y los usos de clase se comparten siempre, con o sin grupo.
+
+- **Curar entre combates:** abre el grupo en **Encuentros** y, en **Jugadores**, toca a uno. Escribe la cantidad y pulsa **Curar** (o **Daño**, o **Temp.**). También puedes añadirle o quitarle estados y lanzar sus conjuros.
+- También se puede desde la preparación de un encuentro: toca el botón **PG** del jugador.
+- **Descanso corto y Descanso largo** (debajo de los jugadores): el largo devuelve todos los PG, los espacios y los recursos, quita los PG temporales y baja 1 nivel de cansancio. El corto recupera los recursos que toquen; los PG de los dados de golpe apúntalos con **Curar**. Quien está a 0 PG no puede descansar, y no se descansa con un combate en curso.
+- Los **enemigos** no se comparten: cada encuentro tiene los suyos.
+- Un encuentro **sin grupo** va por su cuenta, y cada grupo lleva su propia cuenta de la vida.
+- Si un estado lo causaba un monstruo que no está en el siguiente encuentro, el estado sigue puesto: quítalo tú cuando acabe.
 
 ## 8. Seleccionar y borrar
 

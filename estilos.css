@@ -282,7 +282,7 @@ body.con-nav #pie { bottom: calc(60px + env(safe-area-inset-bottom)); padding-bo
 .est b { background: var(--aviso); color: #1b1300; border-radius: 99px; padding: 0 5px; font-size: .7rem; }
 .est.conc { background: color-mix(in srgb, var(--pj) 25%, var(--superficie)); }
 .est.gris { background: var(--superficie2); color: var(--suave); }
-.est.muerte { background: color-mix(in srgb, var(--peligro) 28%, var(--superficie)); }
+.est.muerte { background: color-mix(in srgb, var(--peligro) 28%, var(--superficie)); padding: 1px 7px; border-radius: 999px; margin: 0; }
 .c-der { width: 74px; flex: none; text-align: right; }
 /* CA: un escudo grande con el número dentro, para verla de un vistazo */
 .c-ca { position: relative; width: 42px; height: 46px; flex: none; display: grid; place-items: center; }
@@ -689,3 +689,15 @@ button.est { border: 0; cursor: pointer; font-family: inherit; }
 .marca-nota { padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--acento) 14%, var(--superficie)); font-weight: 600; }
 .botonera.col .btn small { font-weight: 500; opacity: .8; }
 .marcar-pagos .btn { flex-direction: column; gap: 0; line-height: 1.2; }
+
+/* ===== Jugadores compartidos en un grupo de encuentros ===== */
+.fp-vida { flex: none; white-space: nowrap; font-weight: 700; }
+.fp-vida.herido { border-color: var(--aviso); }
+.fp-vida.critico, .fp-vida.cero { border-color: var(--peligro); }
+.g-jug { margin: 4px 0 8px; padding-top: 10px; border-top: 1px solid var(--borde); }
+.g-jug h3 { margin: 0; font-size: .95rem; }
+.g-jug .nota { margin: 2px 0 8px; }
+.g-pj { display: block; width: 100%; margin: 0 0 8px; padding: 8px 12px; min-height: 48px; text-align: left; border-radius: 12px; border: 1px solid var(--borde); border-left: 4px solid var(--pj); background: var(--superficie); color: var(--texto); font: inherit; cursor: pointer; }
+.g-pj-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.g-pj-cab b { min-width: 0; overflow-wrap: anywhere; }
+.g-pj .barra { display: block; }

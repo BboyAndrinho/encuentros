@@ -3,7 +3,7 @@
 Este documento explica cómo está programada la aplicación. Está pensado para un programador o una IA que tenga que entenderla, mantenerla o ampliarla sin haber visto antes el código.
 
 - **La guía para usuarios** está en [README.md](README.md).
-- **Versión documentada:** v38 (diciembre de 2026).
+- **Versión documentada:** v39 (diciembre de 2026).
 - **App publicada:** https://bboyandrinho.github.io/encuentros/
 
 ---
@@ -194,7 +194,7 @@ E = {
   encuentros: [ Encuentro ],
   ajustes: { pantalla: true },     // mantener la pantalla encendida en combate
   gruposPJ:  [ { id, nombre, cerrado } ],
-  gruposEnc: [ { id, nombre, cerrado } ],
+  gruposEnc: [ { id, nombre, cerrado, pjs: { [idPersonaje]: estado compartido } } ],   // ver §11
   borradorPJ: Borrador | null,     // personaje a medio crear (creador paso a paso)
   subidaPJ:  Subida | null         // subida de nivel en curso
 }
@@ -244,7 +244,8 @@ Hay dos clases de personaje:
   grupo /* id de E.gruposEnc, opcional */,
   participantes: [ Participante ],
   combate: Combate | null,   // null = en preparación
-  resumen /* resumen del último combate, opcional */
+  resumen /* resumen del último combate, opcional */,
+  sg /* grupo con el que ya está cuadrado (también en cada participante 'pj'), ver §11 */
 }
 ```
 
@@ -266,7 +267,7 @@ Se crea con `base()`, que pone los valores por defecto, a través de `participan
 }
 ```
 
-Un participante de tipo `'pj'` es una **copia** de los datos de combate del personaje. Los PG, estados, etc. de cada encuentro son independientes. Los recursos (espacios, usos) se leen siempre del perfil a través de `ref`.
+Un participante de tipo `'pj'` es una **copia** de los datos de combate del personaje. Los PG, estados, etc. de cada encuentro son independientes, **salvo entre los encuentros de un mismo grupo**, que los comparten (ver «Jugadores compartidos» en el §11). Los recursos (espacios, usos) se leen siempre del perfil a través de `ref`.
 
 ### Estado (`participante.estados[]`)
 
@@ -438,7 +439,7 @@ Toda modificación durante el combate se hace dentro de `accionCombate(enc, fn)`
 
 ```js
 function accionCombate(enc, fn) {
-  instantanea(enc);           // guarda participantes + combate + recursos de los PJ
+  if (enc.combate) instantanea(enc);   // guarda participantes + combate + recursos de los PJ
   try { fn(); revisarVinculos(enc, avisos); }
   finally { guardar(); refrescar(); }
 }
@@ -448,6 +449,7 @@ function accionCombate(enc, fn) {
 - `recursosEnc` incluye los espacios, la Magia del pacto y los recursos de los perfiles de los jugadores del encuentro. Así, deshacer también devuelve lo gastado (por ejemplo, un uso de Enemigo predilecto o un espacio de conjuro).
 - `A.deshacer` saca la última instantánea y la restaura. Si un campo de recursos era `null`, lo borra del perfil.
 - Al iniciar o terminar el combate la pila se vacía.
+- También se usa fuera del combate (ficha del jugador entre encuentros): entonces no hay deshacer y los avisos salen como `toast`.
 
 ### 8.4 Reglas automáticas tras cada acción: `revisarVinculos`
 
@@ -610,7 +612,7 @@ El estado se guarda en `E.subidaPJ` (`SU()`).
 - **Descanso largo:** recupera todos los espacios, la Magia del pacto y los recursos.
 - **Descanso corto:** recupera la Magia del pacto y los recursos según su regla (`reglaRecurso`): `'uno'` recupera un uso, `'corto'` los recupera todos y `'largo'` no recupera nada.
 
-Los PG no se tocan: se gestionan en cada encuentro (botón «Restablecer PG y estados»).
+Ahí los PG no se tocan. Los recupera `A.descansoGrupo`, en los grupos de encuentros: el largo pone los PG al máximo, quita los temporales y baja 1 nivel de cansancio; los dos quitan la concentración y los estados con `rondas`, dejan fuera a quien está a 0 PG (SRD, pág. 199) y no se pueden hacer con un combate en curso. Después llama a `aplicarDescanso`.
 
 ## 10. Bestiario, conjuros y estados
 
@@ -634,6 +636,18 @@ Los PG no se tocan: se gestionan en cada encuentro (botón «Restablecer PG y es
 - **Grupo de personajes:** tiene sus propios botones de descanso.
 - **Grupo de encuentros:** tiene «Nuevo encuentro aquí» y «Añadir encuentros» (`A.anadirAGrupo`, que lista primero los encuentros existentes).
 - **Desde un encuentro:** «Añadir a un grupo» o «Cambiar» (`hojaGrupoDeEnc`).
+
+### Jugadores compartidos en un grupo de encuentros
+
+`g.pjs[idPersonaje]` guarda cómo está cada jugador en ese grupo: `{ ca, pgMax, pg, pgTemp, conc, estable, muerte, notas, estados }`. Los participantes de los encuentros siguen siendo copias, y `sincronizarGrupos()` las cuadra. **Se llama sola dentro de `guardar()`** y al arrancar, así que cualquier código que cambie un participante y guarde ya queda compartido.
+
+1. Si en un encuentro ya cuadrado (`p.sg === g.id`) el jugador es distinto de lo guardado, ha cambiado ahí: vale lo suyo.
+2. Un encuentro que llega al grupo (`enc.sg !== g.id`) toma lo del grupo, salvo que su jugador venga tocado y en el grupo estuviera intacto (o no hubiera nada). Un jugador nuevo en un encuentro ya cuadrado toma siempre lo del grupo.
+3. Se copia a los demás. Si otro tiene un combate abierto, antes se apila una instantánea para que se pueda deshacer allí.
+
+- **Origen de los estados:** en `g.pjs`, `origen` y `cuentaEn` son `'pj:' + idPersonaje` o el id del monstruo. `ponerEstadoPJ` los traduce a los participantes de cada encuentro (o `null` si no está) y `estadoPJ` conserva el original para no perderlo.
+- **Al duplicar** un encuentro hay que borrar `sg` del encuentro y de sus participantes (si no, la copia curada contaría como un cambio).
+- **Interfaz:** `htmlJugadoresGrupo(g)` pinta la lista del grupo. `hojaParticipante(pid, encVida)` es la ficha fuera de la pantalla de combate; mientras está abierta, `encActual()` devuelve ese encuentro, y por eso sirven las mismas acciones (`pgAccion`, `quitarEstado`…).
 
 ### Selección (estilo galería de fotos)
 
@@ -799,13 +813,14 @@ Se cargan en la consola de la app con:
 | `prueba-hoja.js` | — | Personajes de prueba para la hoja y el PDF. |
 | `prueba-maestrias.js` | `PRUEBA_MAESTRIAS.todo()` | Tabla de armas y maestrías contra el SRD, maestrías por clase y escenarios de duración en combate. |
 | `prueba-combate.js` | `PRUEBA_COMBATE.todo({ combates, acciones, semilla, dirigidas })` | Pruebas dirigidas (nombres, CA, marcas) y una simulación aleatoria con semilla de combates completos: daño, curación, estados, maestrías, marcas, renombrar, concentración, derrotados, quitar, refuerzos y deshacer. Después de cada acción comprueba invariantes y, a veces, deshace y compara que todo vuelva a quedar igual. |
+| `prueba-grupos.js` | `PRUEBA_GRUPOS.todo({ pasos, semilla })` | Jugadores compartidos en un grupo de encuentros: pruebas dirigidas (daño, estados, deshacer, curar desde el grupo, encuentros que entran y salen, duplicar, restablecer, descansos, datos antiguos) y una simulación al azar que comprueba tras cada paso que cada jugador está igual en todo el grupo. |
 
 Los procesos largos (más de 45 s) conviene lanzarlos con `setTimeout`, guardar el resultado en `window` y consultarlo después. Al terminar, deja el almacenamiento limpio (`localStorage.clear()`) y restaura `herramientas/salida/datos-prueba.json` a una copia vacía.
 
 ## 18. Publicar una versión nueva
 
 1. Haz los cambios dentro de `app/`.
-2. **Cambia `VERSION` en `sw.js`** (`encuentros-v38` → `encuentros-v39`).
+2. **Cambia `VERSION` en `sw.js`** (`encuentros-v39` → `encuentros-v40`).
 3. Haz el *commit* y súbelo a `main` del repositorio `BboyAndrinho/encuentros`.
 4. GitHub Pages lo publica en 1 o 2 minutos. Para comprobarlo, abre `https://bboyandrinho.github.io/encuentros/sw.js` y mira que muestre la versión nueva.
 5. Los móviles verán el aviso de versión nueva al volver a abrir la app con conexión.

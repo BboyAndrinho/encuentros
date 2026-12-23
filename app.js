@@ -225,6 +225,7 @@ function completar(d) {
   return d;
 }
 function guardar() {
+  sincronizarGrupos();
   try { localStorage.setItem(CLAVE, JSON.stringify(E)); }
   catch (e) { toast('No se ha podido guardar en el teléfono'); }
   copiaPruebas();
@@ -261,7 +262,8 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
 const encPorId = id => E.encuentros.find(e => e.id === id);
 const partPorId = (enc, pid) => enc && enc.participantes.find(p => p.id === pid);
 const pjPorId = id => E.personajes.find(p => p.id === id);
-const encActual = () => encPorId(ruta().id);
+// El encuentro de la pantalla o, si hay abierta una ficha de jugador desde un grupo, el de esa ficha
+const encActual = () => { const h = hojas.slice().reverse().find(x => x.encVida); return encPorId(h ? h.encVida : ruta().id); };
 
 // ============ Iniciativa ============
 function modIni(p) {
@@ -378,10 +380,11 @@ function instantanea(enc) {
   if (pila.length > 50) pila.shift();
 }
 function accionCombate(enc, fn) {
-  instantanea(enc);
+  if (enc.combate) instantanea(enc); // fuera del combate (ficha del jugador entre encuentros) no hay deshacer
   try {
     fn();
-    if (enc.combate) { const av = []; revisarVinculos(enc, av); if (av.length) enc.combate.avisos = [...av, ...(enc.combate.avisos || [])]; }
+    const av = []; revisarVinculos(enc, av);
+    if (av.length) { if (enc.combate) enc.combate.avisos = [...av, ...(enc.combate.avisos || [])]; else toast(av.map(a => a.t).join(' · ')); }
   }
   finally { guardar(); refrescar(); }
 }
@@ -768,14 +771,24 @@ VISTAS.encuentros = () => {
   return vistaSel('enc', { titulo: 'Encuentros', html: html + (lista.length && !SEL ? '<p class="nota pista-sel">Mantén pulsado un encuentro o un grupo para seleccionarlo y eliminarlo.</p>' : ''), acciones: `<a class="icono" href="#/ajustes" aria-label="Ajustes">${ic(IC.ajustes)}</a>` });
 };
 
+const nivelPG = p => p.pg === 0 ? 'cero' : p.pg <= p.pgMax / 4 ? 'critico' : p.pg <= p.pgMax / 2 ? 'herido' : 'bien';
+// Cómo está un jugador fuera del combate: muerte, concentración y estados
+function htmlChipsPJ(p) {
+  const l = [];
+  if (p.pg === 0) l.push(p.muerte.ko >= 3 ? '<span class="est muerte">Muerto</span>' : p.estable ? '<span class="est gris">Estable</span>' : '<span class="est muerte">A 0 PG</span>');
+  if (p.conc) l.push('<span class="est conc">Concentración</span>');
+  for (const s of p.estados) l.push(`<span class="est">${esc(s.nombre)}${s.nivel ? ' ' + s.nivel : ''}${s.rondas != null ? ` <b>${s.rondas}</b>` : ''}</span>`);
+  return l.length ? `<div class="c-est">${l.join('')}</div>` : '';
+}
 function filaPrep(p) {
   const t = totalIni(p);
   return `<div class="fila-prep ${p.tipo}${p.aliado ? ' aliado' : ''}">
     <div class="fp-cab">
       <button class="fp-nom" data-a="editarPart" data-pid="${p.id}">${esc(p.nombre)}</button>${p.tipo !== 'pj' ? `<button class="icono peq" data-a="renombrar" data-pid="${p.id}" aria-label="Cambiar el nombre">${ic(IC.editar)}</button>` : ''}
-      <span class="fp-stats">CA ${p.ca ?? '—'} · PG ${p.pg}/${p.pgMax}${p.vd ? ` · VD ${p.vd}` : ''}</span>
+      ${p.tipo === 'pj' ? `<span class="fp-stats">CA ${p.ca ?? '—'}</span><button class="chip fp-vida ${nivelPG(p)}" data-a="vidaPart" data-pid="${p.id}" aria-label="Vida y estados de ${esc(p.nombre)}">PG ${p.pg}/${p.pgMax}${p.pgTemp ? ` +${p.pgTemp}` : ''}</button>` : `<span class="fp-stats">CA ${p.ca ?? '—'} · PG ${p.pg}/${p.pgMax}${p.vd ? ` · VD ${p.vd}` : ''}</span>`}
       <button class="icono peq" data-a="quitarPart" data-pid="${p.id}" aria-label="Quitar">${ic(IC.cerrar)}</button>
     </div>
+    ${p.tipo === 'pj' ? htmlChipsPJ(p) : ''}
     <div class="fp-ini">
       <label class="d20"><span>d20</span><input type="number" inputmode="numeric" data-in="tirada" data-pid="${p.id}" value="${p.ini.tirada ?? ''}" placeholder="—"></label>
       <button class="chip ${p.ini.usarDes ? 'on' : ''}" data-a="togDes" data-pid="${p.id}">Des ${signo(p.desMod)}</button>
@@ -796,6 +809,7 @@ VISTAS.encuentro = id => {
   ${enc.combate ? `<div class="aviso"><span>Este encuentro tiene un combate en curso (asalto ${enc.combate.asalto}).</span></div>` : htmlResumen(enc.resumen)}
   <label class="campo"><span>Nombre del encuentro</span><input data-in="encNombre" value="${esc(enc.nombre)}"></label>
   <div class="enc-grupo">${grupoDe('enc', enc) ? `<span>Grupo: <b>${esc(nombreGrupo(grupoDe('enc', enc)))}</b></span><button class="btn peq" data-a="grupoDeEnc">Cambiar</button>` : `<button class="btn peq" data-a="grupoDeEnc">${ic(IC.mas)} Añadir a un grupo</button>`}</div>
+  ${grupoDe('enc', enc) && pjs.length ? '<p class="nota" style="margin-top:0">Los jugadores conservan sus PG y estados en todos los encuentros de este grupo. Toca sus PG para curarlos o cambiarlos.</p>' : ''}
   ${htmlDificultad(dificultad(enc))}
   <section class="bloque">
     <div class="bloque-cab"><h2>Jugadores <span class="cuenta">${pjs.length}</span></h2><button class="btn peq" data-a="anadirPJs">${ic(IC.mas)} Añadir</button></div>
@@ -1397,11 +1411,14 @@ function htmlEfectosCausados(enc, p) {
   </div>`;
 }
 
-function hojaParticipante(pid) {
-  const encId = ruta().id;
-  abrirHoja(() => {
+// encVida: ficha de un jugador fuera de la pantalla de combate (desde la preparación o desde un grupo),
+// para curarle o cambiar sus estados entre encuentros. Sale sin lo que solo sirve en el combate.
+function hojaParticipante(pid, encVida) {
+  const encId = encVida || ruta().id;
+  const hoja = abrirHoja(() => {
     const enc = encPorId(encId); const p = partPorId(enc, pid);
-    if (!p || !enc.combate) return null;
+    if (!p || (!enc.combate && !encVida)) return null;
+    const gr = encVida && grupoDe('enc', enc);
     const m = p.tipo === 'monstruo' && MON.get(p.ref);
     const pct = p.pgMax ? p.pg / p.pgMax * 100 : 0;
     const filasEst = p.estados.map(s => {
@@ -1430,28 +1447,30 @@ function hojaParticipante(pid) {
       <button class="btn ok" data-a="pgAccion" data-q="curar" data-pid="${p.id}">Curar</button>
       <button class="btn" data-a="pgAccion" data-q="temp" data-pid="${p.id}">Temp.</button>
     </div>
+    ${encVida ? `<p class="nota">${gr ? `Lo que cambies aquí vale para todos los encuentros de «${esc(nombreGrupo(gr))}».` : 'Solo cambia en este encuentro. Si lo metes en un grupo, sus jugadores compartirán PG y estados.'}</p>` : ''}
     ${muerte}
     ${htmlReglas(enc, p)}
-    ${htmlEfectosCausados(enc, p)}
+    ${encVida ? '' : htmlEfectosCausados(enc, p)}
     ${m ? htmlCombateMonstruo(m, p) : ''}
-    ${p.tipo === 'pj' ? htmlCarsCombate(pjPorId(p.ref)) + htmlArmasPJ(pjPorId(p.ref), p.id) + htmlMarcasPJ(enc, p, pjPorId(p.ref)) + htmlRecursosPJ(pjPorId(p.ref), 'combate') + htmlConjurosPJ(pjPorId(p.ref), p.id) : ''}
+    ${p.tipo === 'pj' ? (encVida ? '' : htmlCarsCombate(pjPorId(p.ref)) + htmlArmasPJ(pjPorId(p.ref), p.id) + htmlMarcasPJ(enc, p, pjPorId(p.ref))) + htmlRecursosPJ(pjPorId(p.ref), 'combate') + htmlConjurosPJ(pjPorId(p.ref), p.id) : ''}
     <div class="hp-sec"><div class="bloque-cab"><h4>Estados</h4><button class="btn peq" data-a="anadirEstado" data-pid="${p.id}">${ic(IC.mas)} Estado</button></div>
       ${filasEst || '<p class="nota">Sin estados.</p>'}</div>
     <div class="toggles">
       <button class="tog ${p.conc ? 'on' : ''}" data-a="togConc" data-pid="${p.id}">Concentración</button>
-      <button class="tog ${p.reaccion ? 'on' : ''}" data-a="togReac" data-pid="${p.id}">Reacción usada</button>
+      ${encVida ? '' : `<button class="tog ${p.reaccion ? 'on' : ''}" data-a="togReac" data-pid="${p.id}">Reacción usada</button>`}
       ${p.leg ? `<div class="leg"><span>Acc. legendarias</span><button data-a="leg" data-pid="${p.id}" data-d="1" aria-label="Gastar uso">−</button><b>${p.leg.max - p.leg.usadas}/${p.leg.max}</b><button data-a="leg" data-pid="${p.id}" data-d="-1" aria-label="Recuperar uso">+</button></div>` : ''}
     </div>
     <label class="campo"><span>Notas</span><textarea data-in="partNotas" data-pid="${p.id}" rows="2" placeholder="Apuntes rápidos…">${esc(p.notas || '')}</textarea></label>
     <div class="botonera">
       ${m ? `<button class="btn peq" data-a="verPerfil" data-id="${m.id}">Ver perfil completo</button>` : ''}
-      ${p.alerta ? `<button class="btn peq" data-a="intercambiar" data-pid="${p.id}">⇄ Intercambiar iniciativa</button>` : ''}
+      ${p.alerta && !encVida ? `<button class="btn peq" data-a="intercambiar" data-pid="${p.id}">⇄ Intercambiar iniciativa</button>` : ''}
       <button class="btn peq" data-a="editarPart" data-pid="${p.id}">Editar</button>
       ${p.tipo !== 'pj' ? `<button class="btn peq" data-a="togDerrotado" data-pid="${p.id}">${p.derrotado ? 'Devolver al combate' : 'Marcar derrotado'}</button>` : ''}
       ${p.tipo !== 'pj' ? `<button class="btn peq" data-a="copiarPart" data-pid="${p.id}">Copiar a otro encuentro</button>` : ''}
-      <button class="btn peq peligro-suave" data-a="quitarPart" data-pid="${p.id}">Quitar</button>
+      ${encVida ? '' : `<button class="btn peq peligro-suave" data-a="quitarPart" data-pid="${p.id}">Quitar</button>`}
     </div>`;
   });
+  if (encVida) hoja.encVida = encVida;
 }
 
 function hojaPerfil(id) {
@@ -1646,8 +1665,8 @@ A.nuevoEncuentro = el => {
 A.duplicarEnc = () => {
   const enc = encActual(); if (!enc) return;
   const copia = JSON.parse(JSON.stringify(enc));
-  copia.id = uid(); copia.nombre = enc.nombre + ' (copia)'; copia.combate = null; copia.mod = Date.now();
-  for (const p of copia.participantes) { p.id = uid(); p.estados = []; p.pg = p.pgMax; p.pgTemp = 0; p.ini.tirada = null; p.ini.manual = null; p.derrotado = false; p.conc = false; p.muerte = { ok: 0, ko: 0 }; p.estable = false; if (p.usos) p.usos.forEach(u => u.usados = 0); }
+  copia.id = uid(); copia.nombre = enc.nombre + ' (copia)'; copia.combate = null; copia.mod = Date.now(); delete copia.sg;
+  for (const p of copia.participantes) { delete p.sg; p.id = uid(); p.estados = []; p.pg = p.pgMax; p.pgTemp = 0; p.ini.tirada = null; p.ini.manual = null; p.derrotado = false; p.conc = false; p.muerte = { ok: 0, ko: 0 }; p.estable = false; if (p.usos) p.usos.forEach(u => u.usados = 0); }
   E.encuentros.push(copia); guardar();
   toast('Encuentro duplicado');
   navegar('#/encuentro/' + copia.id);
@@ -1661,9 +1680,15 @@ A.borrarEnc = async () => {
 };
 A.restablecer = async () => {
   const enc = encActual(); if (!enc) return;
-  const ok = await preguntar(`¿Restablecer el encuentro? Todos recuperan sus PG, se quitan los estados y se borran las tiradas de iniciativa.${enc.combate ? ' <b>El combate en curso también terminará.</b>' : ''}`, [{ t: 'Restablecer', v: true, clase: 'primario' }, { t: 'Cancelar' }]);
+  const g = enc.participantes.some(p => p.tipo === 'pj') && grupoDe('enc', enc); // en un grupo, los jugadores se comparten
+  const fin = enc.combate ? ' <b>El combate en curso también terminará.</b>' : '';
+  const ok = await preguntar(g ? `¿Restablecer el encuentro? Los enemigos recuperan sus PG y se borran las tiradas de iniciativa. Los jugadores comparten su vida con los demás encuentros de «${esc(nombreGrupo(g))}»: ¿qué hago con ellos?${fin}`
+    : `¿Restablecer el encuentro? Todos recuperan sus PG, se quitan los estados y se borran las tiradas de iniciativa.${fin}`,
+    g ? [{ t: 'Dejar a los jugadores como están', v: 'enemigos', clase: 'primario' }, { t: 'Curarlos también (en todo el grupo)', v: 'todos' }, { t: 'Cancelar' }]
+      : [{ t: 'Restablecer', v: 'todos', clase: 'primario' }, { t: 'Cancelar' }]);
   if (!ok) return;
-  for (const p of enc.participantes) { p.pg = p.pgMax; p.pgTemp = 0; p.estados = []; p.conc = false; p.reaccion = false; p.derrotado = false; p.muerte = { ok: 0, ko: 0 }; p.estable = false; p.ini.tirada = null; p.ini.manual = null; if (p.leg) p.leg.usadas = 0; if (p.usos) p.usos.forEach(u => u.usados = 0); }
+  for (const p of enc.participantes) if (ok === 'enemigos' && p.tipo === 'pj') { p.reaccion = false; p.ini.tirada = null; p.ini.manual = null; }
+  else { p.pg = p.pgMax; p.pgTemp = 0; p.estados = []; p.conc = false; p.reaccion = false; p.derrotado = false; p.muerte = { ok: 0, ko: 0 }; p.estable = false; p.ini.tirada = null; p.ini.manual = null; if (p.leg) p.leg.usadas = 0; if (p.usos) p.usos.forEach(u => u.usados = 0); }
   enc.combate = null; enc.mod = Date.now(); guardar(); refrescar();
   toast('Encuentro restablecido');
 };
@@ -1855,6 +1880,7 @@ A.deshacer = () => {
   guardar(); refrescar(); toast('Deshecho');
 };
 A.abrirPart = el => hojaParticipante(el.dataset.pid);
+A.vidaPart = el => { const enc = encActual(); if (enc) hojaParticipante(el.dataset.pid, enc.id); };
 A.pgAccion = el => {
   const enc = encActual(); const p = partPorId(enc, el.dataset.pid); if (!p) return;
   const inp = $('#cant', hojaActual().el);
@@ -1865,7 +1891,7 @@ A.pgAccion = el => {
     if (el.dataset.q === 'danio') aplicarDanio(enc, p, n, av);
     else if (el.dataset.q === 'curar') aplicarCuracion(enc, p, n, av);
     else aplicarTemp(enc, p, n);
-    enc.combate.avisos = [...av, ...(enc.combate.avisos || [])];
+    if (enc.combate) enc.combate.avisos = [...av, ...(enc.combate.avisos || [])];
   });
   toast(av.length ? av[0].t : el.dataset.q === 'danio' ? `${p.nombre}: −${n} PG` : el.dataset.q === 'curar' ? `${p.nombre}: +${n} PG` : `${p.nombre}: ${n} PG temporales`);
 };
@@ -2046,7 +2072,7 @@ A.descanso = async el => {
   if (!pjs.length) return;
   const quien = g ? `el grupo «${nombreGrupo(g)}» (${pjs.map(x => x.nombre).join(', ')})` : todos ? (E.gruposPJ.length ? 'todos los personajes' : 'todo el grupo') : pjs[0].nombre;
   const que = tipo === 'largo' ? 'todos los espacios de conjuro y recursos' : 'la Magia del pacto y los recursos de descanso corto (algunos, como Tomar aliento, solo un uso)';
-  const ok = await preguntar(`¿Descanso ${tipo} para ${esc(quien)}? Se recuperan ${que}.`, [{ t: `Descanso ${tipo}`, v: true, clase: 'primario' }, { t: 'Cancelar' }]);
+  const ok = await preguntar(`¿Descanso ${tipo} para ${esc(quien)}? Se recuperan ${que}. Los puntos de golpe no cambian: para recuperarlos, usa el descanso del grupo de encuentros.`, [{ t: `Descanso ${tipo}`, v: true, clase: 'primario' }, { t: 'Cancelar' }]);
   if (!ok) return;
   aplicarDescanso(pjs, tipo); refrescar(); toast(`Descanso ${tipo}: ${quien} recupera ${que}`);
 };
@@ -2055,10 +2081,10 @@ A.lanzarConj = el => {
   const pj = pjPorId(L.pjId); const c = CONJ.get(L.cid); if (!pj || !c) return;
   const k = el.dataset.k;
   const enc = encActual(); const p = L.pid && partPorId(enc, L.pid);
-  if (!(enc && enc.combate && p)) cambiarUsoPJ(pj, k, 1, 'usados');
+  if (!(enc && p)) cambiarUsoPJ(pj, k, 1, 'usados');
   const nivelEsp = k === 'pacto' ? pj.pacto.nivel : +k.slice(4);
   const texto = `${pj.nombre} lanza ${c.nombre} con un espacio de nivel ${nivelEsp}`;
-  if (enc && enc.combate && p) accionCombate(enc, () => { cambiarUsoPJ(pj, k, 1, 'usados'); registrar(enc, texto); if (c.concentracion && !p.conc) { p.conc = true; registrar(enc, `${p.nombre} empieza a concentrarse en ${c.nombre}`); } });
+  if (enc && p) accionCombate(enc, () => { cambiarUsoPJ(pj, k, 1, 'usados'); registrar(enc, texto); if (c.concentracion && !p.conc) { p.conc = true; registrar(enc, `${p.nombre} empieza a concentrarse en ${c.nombre}`); } });
   else refrescar();
   h.cerrar();
   const quedan = k === 'pacto' ? pj.pacto.max - pj.pacto.usados : espaciosPJ(pj).max[nivelEsp - 1] - espaciosPJ(pj).usados[nivelEsp - 1];
@@ -2217,7 +2243,8 @@ A.historial = () => {
 A.terminarCombate = async () => {
   const enc = encActual(); if (!enc) return;
   const hm = hojaActual(); if (hm) hm.cerrar();
-  const ok = await preguntar('¿Terminar el combate? Se conservan los PG y estados actuales; puedes restablecerlos después.', [{ t: 'Terminar combate', v: true, clase: 'peligro' }, { t: 'Cancelar' }]);
+  const g = grupoDe('enc', enc);
+  const ok = await preguntar(g ? `¿Terminar el combate? Los jugadores pasan con sus PG y estados actuales a los demás encuentros de «${esc(nombreGrupo(g))}».` : '¿Terminar el combate? Se conservan los PG y estados actuales; puedes restablecerlos después.', [{ t: 'Terminar combate', v: true, clase: 'peligro' }, { t: 'Cancelar' }]);
   if (!ok) return;
   enc.resumen = resumenCombate(enc);
   enc.combate = null; modoReordenar = false; delete pilasDeshacer[enc.id]; guardar();
@@ -4144,6 +4171,12 @@ function sincronizarPJ(pj, k) {
       p.pgMax = nuevo;
     } else n--;
   }
+  // También en lo guardado en los grupos de encuentros, por si ahora no está en ninguno
+  for (const g of E.gruposEnc) {
+    const c = g.pjs && g.pjs[pj.id]; if (!c) continue;
+    if (k === 'ca') c.ca = pj.ca;
+    else if (k === 'pgMax') { const nuevo = Math.max(1, pj.pgMax || 1); c.pg = c.pg === c.pgMax ? nuevo : Math.min(c.pg, nuevo); c.pgMax = nuevo; }
+  }
   if (n) guardar();
 }
 // Hoja de personaje en PDF, con todo lo que tiene guardado ahora en su perfil
@@ -4222,11 +4255,117 @@ function htmlGrupos(t, fila) {
     const botones = t === 'pj'
       ? (m.length ? `<button class="btn peq" data-a="descanso" data-tipo="corto" data-g="${g.id}">Descanso corto</button><button class="btn peq" data-a="descanso" data-tipo="largo" data-g="${g.id}">Descanso largo</button>` : '')
       : `<button class="btn peq" data-a="anadirAGrupo" data-g="${g.id}">${ic(IC.mas)} Añadir encuentros</button>`;
+    const extra = t === 'enc' ? htmlJugadoresGrupo(g) : '';
     return `<details class="grupo" data-g="${g.id}" ${g.cerrado ? '' : 'open'}><summary ${attrSel(t, 'g:' + g.id)}><span class="g-nom">${esc(nombreGrupo(g))}</span><span class="cuenta">${m.length}</span>
       ${enSel(t) ? marcaSel(t, 'g:' + g.id) : `<button class="icono peq" data-a="editarGrupo" data-t="${t}" data-g="${g.id}" aria-label="Editar el grupo">${ic(IC.editar)}</button>`}</summary>
-      ${contenido}${botones ? `<div class="botonera">${botones}</div>` : ''}</details>`;
+      ${contenido}${botones ? `<div class="botonera">${botones}</div>` : ''}${extra}</details>`;
   }).join('');
 }
+// ---- Los jugadores de un grupo de encuentros comparten PG, estados, concentración, etc. ----
+// g.pjs[idPersonaje] guarda cómo está cada jugador en el grupo. Se cuadra al guardar: si en un encuentro
+// ha cambiado, se apunta en el grupo y se copia a los demás; el que llega nuevo toma lo del grupo.
+// enc.sg y p.sg dicen con qué grupo están ya cuadrados. En g.pjs, el origen de un estado es 'pj:idPersonaje'
+// o el id del monstruo; en los encuentros donde no está quien lo causa, el estado queda sin origen.
+const clonar = x => JSON.parse(JSON.stringify(x));
+function buscarOrigen(enc, t) {
+  if (!t) return null;
+  const q = t.startsWith('pj:') ? enc.participantes.find(x => x.tipo === 'pj' && x.ref === t.slice(3)) : partPorId(enc, t);
+  return q ? q.id : null;
+}
+function estadoPJ(enc, p, prev) {
+  const clave = (s, k) => {
+    if (s[k]) { const q = partPorId(enc, s[k]); return q && q.tipo === 'pj' ? 'pj:' + q.ref : s[k]; }
+    const a = prev && prev.estados.find(x => x.uid === s.uid); // no perder el origen si aquí no está
+    return a && a[k] && !buscarOrigen(enc, a[k]) ? a[k] : null;
+  };
+  return clonar({
+    ca: p.ca, pgMax: p.pgMax, pg: p.pg, pgTemp: p.pgTemp || 0, conc: !!p.conc, estable: !!p.estable,
+    muerte: { ok: p.muerte.ok, ko: p.muerte.ko }, notas: p.notas || '',
+    estados: p.estados.map(s => ({ ...s, origen: clave(s, 'origen'), cuentaEn: clave(s, 'cuentaEn') }))
+  });
+}
+function ponerEstadoPJ(enc, p, c) {
+  const d = clonar(c);
+  for (const s of d.estados) { s.origen = buscarOrigen(enc, s.origen); s.cuentaEn = buscarOrigen(enc, s.cuentaEn); }
+  Object.assign(p, d);
+}
+const intactoPJ = x => x.pg === x.pgMax && !x.pgTemp && !x.conc && !x.estados.length;
+function sincronizarGrupos() {
+  const conCopia = new Set();
+  for (const enc of E.encuentros) if (enc.sg && !grupoDe('enc', enc)) { delete enc.sg; for (const p of enc.participantes) delete p.sg; }
+  for (const g of E.gruposEnc) {
+    const encs = miembrosGrupo('enc', g), porPJ = new Map();
+    for (const enc of encs) for (const p of enc.participantes) if (p.tipo === 'pj') { if (!porPJ.has(p.ref)) porPJ.set(p.ref, []); porPJ.get(p.ref).push({ enc, p }); }
+    if (porPJ.size) g.pjs ||= {};
+    for (const [id, l] of porPJ) {
+      let c = g.pjs[id];
+      const igual = x => JSON.stringify(estadoPJ(x.enc, x.p, c)) === JSON.stringify(c);
+      // 1. Ha cambiado en un encuentro que ya estaba cuadrado: vale lo de ese encuentro
+      const cambiado = c && l.find(x => x.p.sg === g.id && !igual(x));
+      if (cambiado) c = estadoPJ(cambiado.enc, cambiado.p, c);
+      // 2. Encuentros que llegan al grupo: si el jugador viene tocado y en el grupo estaba intacto, vale lo suyo
+      const llegan = l.filter(x => x.enc.sg !== g.id && !intactoPJ(x.p) && (!c || intactoPJ(c)))
+        .sort((a, b) => !!b.enc.combate - !!a.enc.combate || (b.enc.mod || 0) - (a.enc.mod || 0));
+      if (llegan.length) { const antes = c; c = estadoPJ(llegan[0].enc, llegan[0].p); if (antes && antes.notas && !c.notas) c.notas = antes.notas; }
+      if (!c) c = estadoPJ(l[0].enc, l[0].p);
+      for (const x of l) if (x.p.sg !== g.id && x.p.notas && !c.notas.includes(x.p.notas)) c.notas = [c.notas, x.p.notas].filter(Boolean).join('\n');
+      // 3. Copiarlo a los demás. En otro combate abierto cuenta como una acción más, para poder deshacerla allí
+      for (const x of l) {
+        if (!igual(x)) {
+          if (x.enc.combate && !conCopia.has(x.enc)) { conCopia.add(x.enc); instantanea(x.enc); }
+          ponerEstadoPJ(x.enc, x.p, c);
+        }
+        x.p.sg = g.id;
+      }
+      g.pjs[id] = c;
+    }
+    for (const enc of encs) enc.sg = g.id;
+  }
+}
+// Jugadores de un grupo, cada uno en un encuentro donde está (mejor el que esté en combate)
+function jugadoresGrupo(g) {
+  const m = new Map();
+  for (const enc of miembrosGrupo('enc', g)) for (const p of enc.participantes) if (p.tipo === 'pj' && (!m.has(p.ref) || (enc.combate && !m.get(p.ref).enc.combate))) m.set(p.ref, { enc, p });
+  return [...m.values()].sort((a, b) => a.p.nombre.localeCompare(b.p.nombre, 'es'));
+}
+function htmlJugadoresGrupo(g) {
+  const l = jugadoresGrupo(g); if (!l.length) return '';
+  return `<div class="g-jug"><h3>Jugadores</h3><p class="nota">Su vida y sus estados pasan de un encuentro a otro del grupo. Toca a uno para curarlo o cambiarlo.</p>
+    ${l.map(({ enc, p }) => `<button class="g-pj" data-a="vidaGrupo" data-enc="${enc.id}" data-pid="${p.id}"><span class="g-pj-cab"><b>${esc(p.nombre)}</b><span class="c-pg ${nivelPG(p)}">${p.pg}<small>/${p.pgMax}</small>${p.pgTemp ? `<em>+${p.pgTemp}</em>` : ''}</span></span>
+      <span class="barra ${nivelPG(p)}"><i style="width:${Math.min(100, p.pg / (p.pgMax || 1) * 100)}%"></i></span>${htmlChipsPJ(p)}</button>`).join('')}
+    <div class="botonera"><button class="btn peq" data-a="descansoGrupo" data-tipo="corto" data-g="${g.id}">Descanso corto</button><button class="btn peq" data-a="descansoGrupo" data-tipo="largo" data-g="${g.id}">Descanso largo</button></div></div>`;
+}
+A.vidaGrupo = el => hojaParticipante(el.dataset.pid, el.dataset.enc);
+// Descanso de los jugadores de un grupo de encuentros (SRD 5.2.1, pág. 199): para empezarlo hace falta 1 PG.
+// El largo devuelve todos los PG, quita los temporales y baja 1 nivel de cansancio.
+A.descansoGrupo = async el => {
+  const g = grupoPorId('enc', el.dataset.g), tipo = el.dataset.tipo; if (!g) return;
+  const pelea = miembrosGrupo('enc', g).find(e => e.combate);
+  if (pelea) return toast(`«${pelea.nombre}» tiene un combate en curso: termínalo antes de descansar`);
+  const l = jugadoresGrupo(g), si = l.filter(x => x.p.pg > 0), no = l.filter(x => x.p.pg === 0);
+  if (!si.length) return toast('Nadie puede descansar: hace falta tener al menos 1 PG');
+  const nombres = x => x.map(y => esc(y.p.nombre)).join(', ');
+  const ok = await preguntar(`¿Descanso ${tipo} para ${nombres(si)}?</p><p class="nota">${tipo === 'largo'
+    ? 'Recuperan todos los PG, los espacios de conjuro y los recursos, pierden los PG temporales y baja 1 nivel su cansancio.'
+    : 'Recuperan la Magia del pacto y los recursos de descanso corto. Los PG de los dados de golpe apúntalos después: toca a cada jugador y usa Curar.'} También terminan su concentración y los estados que se cuentan por turnos.${no.length ? ` <b>No descansa${no.length > 1 ? 'n' : ''}: ${nombres(no)}</b> (a 0 PG).` : ''}`,
+    [{ t: `Descanso ${tipo}`, v: true, clase: 'primario' }, { t: 'Cancelar' }]);
+  if (!ok) return;
+  for (const { enc, p } of si) {
+    p.conc = false;
+    p.estados = p.estados.filter(s => s.rondas == null);
+    if (tipo === 'largo') {
+      const pj = pjPorId(p.ref);
+      p.pgMax = Math.max(p.pgMax, (pj && pj.pgMax) || 0); p.pg = p.pgMax; p.pgTemp = 0;
+      for (const s of p.estados) if (s.id === 'cansancio') s.nivel = (s.nivel || 1) - 1;
+      p.estados = p.estados.filter(s => s.id !== 'cansancio' || s.nivel > 0);
+    }
+  }
+  guardar();
+  // Lo que dependía de la concentración que acaban de dejar también termina
+  for (const enc of miembrosGrupo('enc', g)) revisarVinculos(enc, []);
+  aplicarDescanso(si.map(x => pjPorId(x.p.ref)).filter(Boolean), tipo);
+  refrescar(); toast(`Descanso ${tipo} hecho`);
+};
 const htmlSinGrupo = t => GR[t].lista().length ? '<h2 class="sin-grupo">Sin grupo</h2>' : '';
 // Ventana de un grupo: nombre, quién está dentro y borrar
 function hojaGrupo(t, gid, nuevo) {
@@ -4693,5 +4832,6 @@ function prepararDesliza(caja, alFinal) {
   });
 }
 
+sincronizarGrupos();
 render();
 recuperarCopiaPruebas();
