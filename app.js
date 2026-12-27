@@ -2735,13 +2735,16 @@ const RESUMEN_LINAJE = {
   abisal: 'Resistencia al veneno · truco rociada venenosa', ctonico: 'Resistencia al daño necrótico · truco toque helado', infernal: 'Resistencia al fuego · truco descarga de fuego'
 };
 // Descripción completa de UN linaje (la del SRD)
-function detalleLinaje(e, o) {
+// n (opcional): nivel del personaje, para poner cuántos usos tiene ahora
+function detalleLinaje(e, o, n) {
   if (o.dano) return `<p>Tu <b>Ataque de aliento</b> causa daño de <b>${esc(o.dano)}</b> y tienes <b>resistencia</b> al daño de ${esc(o.dano)}. Tu aspecto recuerda a un dragón ${esc(o.nombre.toLowerCase())}.</p>`;
   if (o.nivel1) return `<p><b>Nivel 1:</b> ${o.nivel1}</p>${o.nivel3 ? `<p><b>Nivel 3:</b> aprende <em>${esc(o.nivel3.toLowerCase())}</em>. <b>Nivel 5:</b> aprende <em>${esc(o.nivel5.toLowerCase())}</em>. Puede lanzar cada uno una vez sin gastar espacio (se recupera con un descanso largo).</p>` : ''}`;
   // Gnomo y goliat: el texto de cada opción está dentro del rasgo del linaje
   const r = e.rasgos.find(x => x.nombre === e.linaje.rasgo);
   const p = r && r.html.split(/<\/p><p>/).map(x => x.replace(/^<p>|<\/p>$/g, '')).find(x => norm(x.replace(/<[^>]+>/g, '')).startsWith(norm(o.nombre)));
-  return p ? `<p>${p.replace(/^<strong>[^<]*<\/strong>\s*/, '')}</p>` : '';
+  // Los usos del linaje gigante están en el SRD antes de la lista (valen para los seis), así que se añaden a cada opción
+  const usos = e.id === 'goliat' ? `<p>Puedes usar este beneficio una cantidad de veces igual a tu bonificador por competencia${n ? ` (ahora, ${bcDeNivel(n)})` : ''} y recuperas todos los usos tras finalizar un descanso largo.</p>` : '';
+  return p ? `<p>${p.replace(/^<strong>[^<]*<\/strong>\s*/, '')}</p>${usos}` : '';
 }
 const dadoGolpe = c => +String(c.dado).replace(/^\d*d/i, '') || 8;
 const nHabClase = c => c.habilidades.n || (c.habilidades.cualquiera ? 3 : 2);
@@ -3463,7 +3466,7 @@ VISTAS.hoja = id => {
     <p class="nota">● Competente (+${bc}).${habs.some(x => x.pericia) ? ` ◆ Pericia (+${bc * 2}).` : ''}${habs.some(x => x.aprendiz) ? ` Sin marca: ya incluye +${Math.floor(bc / 2)} de <b>Aprendiz de mucho</b>.` : ''}${notaExtraHab((ORDENES[c.id] && (ORDENES[c.id].ops.find(o => o[0] === h.ordenClase) || [])[1]) || '', habs)}</p>
     <h3 class="sub-tit">Rasgos de clase</h3>
     ${rasgosHasta(c, n).map((r, i) => det(r.nombre, r.html, 'hr' + i, ` <small class="nv">nv. ${r.nivel}${r.de === 'subclase' ? ' · ' + esc(c.subclase.nombre) : ''}</small>`)).join('')}
-    ${e ? `<h3 class="sub-tit">Atributos de especie (${esc(e.nombre)})</h3>${e.rasgos.map((r, i) => det(r.nombre, r.html + (l && r.nombre === e.linaje.rasgo ? `<p><b>Elegido: ${esc(l.nombre)}.</b></p>${detalleLinaje(e, l)}` : ''), 'he' + i)).join('')}` : ''}
+    ${e ? `<h3 class="sub-tit">Atributos de especie (${esc(e.nombre)})</h3>${e.rasgos.map((r, i) => det(r.nombre, (l && e.id === 'goliat' && r.nombre === e.linaje.rasgo ? '' : r.html) + (l && r.nombre === e.linaje.rasgo ? `<p><b>Elegido: ${esc(l.nombre)}.</b></p>${detalleLinaje(e, l, n)}` : ''), 'he' + i)).join('')}` : ''}
     ${dotes.length ? `<h3 class="sub-tit">Dotes</h3>${dotes.map((d, i) => det(d.nombre, d.srd ? d.srd.html : '', 'hd' + i, d.origen ? ` <small class="nv">${esc(String(d.origen))}</small>` : '')).join('')}` : ''}
     <h3 class="sub-tit">Competencias</h3>
     <div class="wz-det">${fila('Armaduras', esc(h.armaduras || c.armaduras))}${fila('Armas', esc(h.armas || c.armas))}

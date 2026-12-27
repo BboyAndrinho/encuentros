@@ -3,7 +3,7 @@
 Este documento explica cómo está programada la aplicación. Está pensado para un programador o una IA que tenga que entenderla, mantenerla o ampliarla sin haber visto antes el código.
 
 - **La guía para usuarios** está en [README.md](README.md).
-- **Versión documentada:** v42 (diciembre de 2026).
+- **Versión documentada:** v43 (diciembre de 2026).
 - **App publicada:** https://bboyandrinho.github.io/encuentros/
 
 ---
@@ -824,7 +824,7 @@ Los procesos largos (más de 45 s) conviene lanzarlos con `setTimeout`, guardar 
 ## 18. Publicar una versión nueva
 
 1. Haz los cambios dentro de `app/`.
-2. **Cambia `VERSION` en `sw.js`** (`encuentros-v42` → `encuentros-v43`).
+2. **Cambia `VERSION` en `sw.js`** (`encuentros-v43` → `encuentros-v44`).
 3. Haz el *commit* y súbelo a `main` del repositorio `BboyAndrinho/encuentros`.
 4. GitHub Pages lo publica en 1 o 2 minutos. Para comprobarlo, abre `https://bboyandrinho.github.io/encuentros/sw.js` y mira que muestre la versión nueva.
 5. Los móviles verán el aviso de versión nueva al volver a abrir la app con conexión.
