@@ -301,7 +301,10 @@
     const dotes = (h.dotes || []).map(x => ({ ...x, srd: CR.dotes.find(y => y.id === x.id) })).filter(x => x.id !== 'mejora-de-caracteristica');
     const conj = [...new Set(pj.conjuros || [])].map(i => CONJ.get(i)).filter(Boolean).sort(ordenConj);
     const linTxt = l ? l.nombre.replace(/\s*\(.*\)$/, '') : '';
-    const rec = pj.recursos || [];
+    // Los conjuros de linaje ya llevan sus casillas de uso en la página de conjuros: no se repiten en «Recursos»
+    const deLinaje = new Set([...(h.linaje === 'gnomo-de-los-bosques' ? h.conjEspecie || [] : []), ...conjSiempre(c.id, n, h).filter(x => x.origen === 'especie').map(x => x.id)]);
+    const conCasilla = r => /^linaje-(nv3|nv5|gnomo)$/.test(r.clave || '') && conj.some(x => deLinaje.has(x.id) && norm(r.nombre) === norm(x.nombre + ' (sin espacio)') && !(h.magia || []).some(m => (m.conjuros || []).includes(x.id)));
+    const rec = (pj.recursos || []).filter(r => !conCasilla(r));
 
     const nueva = () => { d.pagina(); if (d.pags.length > 1) d.texto(pj.nombre || '', M + 2, 43, { tam: 13, neg: true, max: 172 }); d.texto('Incluye material del SRD 5.2.1 de Wizards of the Coast LLC, con licencia CC BY 4.0.', M, 830, { tam: 5.5, color: COL.suave }); d.texto(`${pj.nombre || 'Personaje'} · página ${d.pags.length}`, W - M, 830, { tam: 5.5, color: COL.suave, al: 'd' }); };
     // Dato con su rótulo debajo de una línea
