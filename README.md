@@ -94,6 +94,7 @@ Al tocar un personaje creado paso a paso se abre su **hoja completa**: caracter�
 - **Subir a nivel N**: te guía en la subida de nivel. Te pide los puntos de golpe (valor fijo o tirada), los rasgos nuevos, la subclase, la mejora de característica o dote y los conjuros nuevos, y te deja hacer los cambios opcionales que permite el SRD.
 - **Retrato → Subir foto**: añade una foto del personaje, que también sale en el PDF.
 - **Armadura y escudo**: al elegirlos, la CA se recalcula sola.
+- **Competencias → Cambiar idiomas**: pon o quita idiomas. Si al personaje le falta alguno de los que le dan las reglas, sale un aviso.
 - **Inventario y monedas**: puedes añadir objetos, cambiar cantidades y pagar (la app da el cambio).
 
 ### Conjuros, espacios y recursos

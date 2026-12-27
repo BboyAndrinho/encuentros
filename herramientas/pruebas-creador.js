@@ -170,7 +170,12 @@
     }
     revisarVista('crear'); if (wzFalta(4)) fallo('paso 4: ' + wzFalta(4));
     w.paso = 5; w.alineamiento = pick(CR.alineamientos).abr; revisarVista('crear'); if (wzFalta(5)) fallo('paso 5: ' + wzFalta(5));
-    w.paso = 6; w.nombre = `Prueba ${cid} ${eid}`; w.idiomas = tomar(CR.idiomas.estandar.filter(i => i !== 'Común'), 2); revisarVista('crear'); if (wzFalta(6)) fallo('paso 6: ' + wzFalta(6));
+    w.paso = 6; w.nombre = `Prueba ${cid} ${eid}`; w.idiomas = tomar(CR.idiomas.estandar.filter(i => i !== 'Común'), 2); 
+    if (cid === 'picaro') { // Jerga de ladrones: la jerga y otro idioma a elegir
+      if (!/Jerga de ladrones/.test(wzFalta(6))) fallo('no pide el idioma de Jerga de ladrones');
+      w.idiomaClase = tomar([...CR.idiomas.estandar, ...CR.idiomas.inusuales].filter(i => !['Común', 'Jerga de ladrones', ...w.idiomas].includes(i)), 1);
+    }
+    revisarVista('crear'); if (wzFalta(6)) fallo('paso 6: ' + wzFalta(6));
     w.paso = 7; revisarVista('crear');
     // Lo que debería salir
     const h = wzHoja();
@@ -182,6 +187,9 @@
     if (E.personajes.length !== antes + 1) { fallo('no se creó el personaje'); return null; }
     const pj = E.personajes[E.personajes.length - 1];
     if (pj.hoja.habilidades.length !== esperadas) fallo(`habilidades ${pj.hoja.habilidades.length} de ${esperadas} (${pj.hoja.habilidades.join(', ')})`);
+    const nIdi = { picaro: 5, druida: 4 }[cid] || 3;
+    if (pj.hoja.idiomas.length !== nIdi || new Set(pj.hoja.idiomas).size !== nIdi) fallo(`idiomas: ${pj.hoja.idiomas.join(', ')} (esperados ${nIdi})`);
+    if (faltanIdiomas(pj)) fallo('avisa de idiomas que no faltan');
     if (pj.conjuros.length !== conjEsperados) fallo(`conjuros ${pj.conjuros.length} de ${conjEsperados}`);
     if (!(pj.ca >= 1 && pj.ca <= 21)) fallo('CA rara ' + pj.ca);
     // CA calculada a mano, independiente de la app

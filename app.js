@@ -2300,7 +2300,7 @@ const wzNuevo = () => ({
   paso: 0, clase: null, habClase: [], equipoClase: 'A', trasfondo: null, equipoTras: 'A',
   especie: null, linaje: null, tamano: null, aptitud: null, habEspecie: null, doteHumano: null, habDote: [],
   tiradas: ['', '', '', '', '', ''], orden: null, modoBonus: '21', bonus2: null, bonus1: null,
-  alineamiento: null, nombre: '', jugador: '', descripcion: '', personalidad: '', idiomas: [],
+  alineamiento: null, nombre: '', jugador: '', descripcion: '', personalidad: '', idiomas: [], idiomaClase: [],
   conj: {}, magia: {}, pericia: [], herrClase: [], herrTras: [], herrDote: [], estilo: null
 });
 // ---- Elecciones de clase compartidas por el creador y la subida de nivel ----
@@ -2788,7 +2788,7 @@ function wzFalta(p) {
     for (const g of grupos) { const n = wzDisponibles(g, grupos, fijos); if (g.elegidos.length !== n) return `${g.titulo}: elige ${n} (llevas ${g.elegidos.length})`; }
   }
   if (p === 5 && !w.alineamiento) return 'Elige un alineamiento';
-  if (p === 6) { if (!w.nombre.trim()) return 'Escribe el nombre del personaje'; if (w.idiomas.length !== 2) return 'Elige 2 idiomas además del común'; }
+  if (p === 6) { if (!w.nombre.trim()) return 'Escribe el nombre del personaje'; if (w.idiomas.length !== 2) return 'Elige 2 idiomas además del común'; if ((w.idiomaClase || []).length !== nIdiomaClase(wzClase())) return 'Jerga de ladrones: elige 1 idioma más'; }
   return '';
 }
 // Opción que se despliega al tocarla: elegida, enseña su texto completo debajo; si no se puede elegir,
@@ -3109,15 +3109,20 @@ function wzPasoDetalles() {
   const w = WZ(), c = wzClase();
   const campo = (k, etq, ph) => `<label class="campo"><span>${etq}</span><input data-in="wz" data-k="${k}" value="${esc(w[k])}" placeholder="${ph}"></label>`;
   const area = (k, etq, ph) => `<label class="campo"><span>${etq}</span><textarea data-in="wz" data-k="${k}" rows="4" placeholder="${ph}">${esc(w[k])}</textarea></label>`;
-  const extra = wzIdiomasClase(c);
+  const extra = wzIdiomasClase(c), nCl = nIdiomaClase(c), idCl = w.idiomaClase || [];
   return `${campo('nombre', 'Nombre del personaje', 'p. ej. Lia Tormenta')}${campo('jugador', 'Jugador (opcional)', '')}
     ${area('descripcion', 'Descripción física', 'Edad, altura, complexión, ojos, pelo, piel, ropa, cicatrices…')}
     ${area('personalidad', 'Personalidad e historia', 'Cómo es, qué quiere, de dónde viene, qué le importa…')}
     <h3 class="sub-tit">Idiomas <span class="cuenta">${w.idiomas.length}/2</span></h3>
     <p class="nota" style="margin-top:0">Sabe <b>común</b>${extra.length ? ` y, por su clase, <b>${extra.map(esc).join(', ')}</b>` : ''}. Elige 2 idiomas estándar más.</p>
-    <div class="chips">${CR.idiomas.estandar.filter(i => i !== 'Común').map(i => wzChip('wzIdioma', 'idiomas', i, w.idiomas.includes(i), i)).join('')}</div>`;
+    <div class="chips">${CR.idiomas.estandar.filter(i => i !== 'Común').map(i => wzChip('wzIdioma', 'idiomas', i, w.idiomas.includes(i), i, idCl.includes(i))).join('')}</div>
+    ${nCl ? `<h3 class="sub-tit">Otro idioma por Jerga de ladrones <span class="cuenta">${idCl.length}/${nCl}</span></h3>
+    <p class="nota" style="margin-top:0">Por ser ${esc(c.nombre.toLowerCase())}, además de la jerga de ladrones conoce otro idioma a elegir, estándar o inusual.</p>
+    ${[['Estándar', CR.idiomas.estandar], ['Inusuales', CR.idiomas.inusuales]].map(([t, l]) => `<p class="wz-grupo-herr">${t}</p><div class="chips">${l.filter(i => i !== 'Común' && !extra.includes(i)).map(i => wzChip('wzIdioma', 'idiomaClase', i, idCl.includes(i), i, w.idiomas.includes(i))).join('')}</div>`).join('')}` : ''}`;
 }
 const wzIdiomasClase = c => !c ? [] : c.rasgos.filter(r => r.nivel === 1 && /^(Jerga de ladrones|Druídico)$/.test(r.nombre)).map(r => r.nombre);
+// Idiomas a elegir que da la clase en el nivel 1: Jerga de ladrones (pícaro) da la jerga «y otro idioma de tu elección» (SRD, pág. 87)
+const nIdiomaClase = c => c && c.id === 'picaro' ? 1 : 0;
 // Todo lo que se calcula del personaje (se usa en el resumen y al crearlo)
 function wzHoja() {
   const w = WZ(), c = wzClase(), t = wzTras(), e = wzEsp(), l = wzLinaje(), f = wzFinal();
@@ -3137,7 +3142,7 @@ function wzHoja() {
   let velocidad = e.velocidad; if (l && l.velocidad) velocidad = l.velocidad;
   const tamano = e.tamanos.length > 1 ? w.tamano : e.tamanos[0];
   const alin = CR.alineamientos.find(a => a.abr === w.alineamiento);
-  const idiomas = ['Común', ...wzIdiomasClase(c), ...w.idiomas];
+  const idiomas = ['Común', ...wzIdiomasClase(c), ...w.idiomas, ...(nIdiomaClase(c) ? w.idiomaClase || [] : [])];
   const salv = SALVACIONES_CLASE[c.id] || [];
   const equipo = [c.equipoOpciones[w.equipoClase], t.equipoOpciones[w.equipoTras]].filter(Boolean);
   const especieTxt = e.nombre + (l ? ` (${l.nombre.replace(/\s*\(.*\)$/, '')})` : '');
@@ -3219,7 +3224,7 @@ A.wzSet = el => {
   opVista = '';
   if (w[k] === v && (k === 'habEspecie' || k === 'doteHumano')) w[k] = null; else w[k] = v;
   w.magia ||= {};
-  if (k === 'clase') { w.habClase = []; w.equipoClase = 'A'; w.orden = null; w.ordenClase = null; w.conj = {}; w.herrClase = []; w.pericia = []; w.estilo = null; w.maestria = []; w.invoc = []; }
+  if (k === 'clase') { w.habClase = []; w.equipoClase = 'A'; w.orden = null; w.ordenClase = null; w.conj = {}; w.herrClase = []; w.pericia = []; w.estilo = null; w.maestria = []; w.invoc = []; w.idiomaClase = []; }
   if (k === 'ordenClase') { w.conj ||= {}; w.conj.ordenT = []; }
   if (k === 'trasfondo') { w.equipoTras = 'A'; w.bonus2 = w.bonus1 = null; delete w.magia.trasfondo; w.herrTras = []; }
   if (k === 'especie') { w.linaje = w.tamano = w.aptitud = w.habEspecie = w.doteHumano = null; w.habDote = []; w.herrDote = []; delete w.magia.especie; }
@@ -3265,10 +3270,11 @@ A.wzPericia = el => {
   w.pericia = sel; wzPintar(false);
 };
 A.wzIdioma = el => {
-  const w = WZ(), v = el.dataset.v, i = w.idiomas.indexOf(v);
-  if (i >= 0) w.idiomas.splice(i, 1);
-  else if (w.idiomas.length >= 2) { toast('Ya has elegido 2. Quita uno primero.'); return; }
-  else w.idiomas.push(v);
+  const w = WZ(), k = el.dataset.k, v = el.dataset.v, lista = w[k] ||= [], i = lista.indexOf(v);
+  const max = k === 'idiomaClase' ? nIdiomaClase(wzClase()) : 2;
+  if (i >= 0) lista.splice(i, 1);
+  else if (lista.length >= max) { toast(`Ya has elegido ${max}. Quita uno primero.`); return; }
+  else lista.push(v);
   wzPintar(false);
 };
 A.wzMover = el => {
@@ -3423,7 +3429,9 @@ VISTAS.hoja = id => {
       ${h.ordenClase && ORDENES[c.id] ? fila(ORDENES[c.id].rasgo, esc((ORDENES[c.id].ops.find(o => o[0] === h.ordenClase) || [])[1] || '')) : ''}
       ${(h.maestria || []).length ? fila('Maestría con armas', esc(h.maestria.map(n => n + ' (' + ((CR.armas.find(a => a.nombre === n) || {}).maestria || '') + ')').join(', '))) : ''}
       ${(h.invocaciones || []).length ? fila('Invocaciones', esc(h.invocaciones.map(i => (CR.invocaciones.find(x => x.id === i) || {}).nombre || i).join(', '))) : ''}
-      ${fila('Herramientas', esc((h.herramientas || [h.herramienta]).filter(Boolean).join(', ')))}${fila('Idiomas', esc((h.idiomas || []).join(', ')))}</div>
+      ${fila('Herramientas', esc((h.herramientas || [h.herramienta]).filter(Boolean).join(', ')))}${fila('Idiomas', esc((h.idiomas || []).join(', ')))}
+      ${faltanIdiomas(pj) ? `<div class="aviso"><span>${avisoIdiomas(pj)}</span></div>` : ''}
+      <button class="btn peq" data-a="editarIdiomas" data-id="${pj.id}" style="margin-top:6px">Cambiar idiomas</button></div>
     ${(h.metamagia || []).length ? `<h3 class="sub-tit">Metamagia</h3>${h.metamagia.map((id, i) => { const m = (CR.metamagia || []).find(x => x.id === id); return m ? det(m.nombre, m.html, 'hm' + i, ` <small class="nv">${esc(m.coste)}</small>`) : ''; }).join('')}` : ''}
     ${c.id === 'druida' && h.terreno ? `<h3 class="sub-tit">Círculo de la tierra: terreno</h3><p class="nota" style="margin-top:0">Tras un descanso largo puede cambiarlo; sus conjuros de círculo cambian con él.</p>
       <div class="seg">${Object.entries(TERRENOS_DRUIDA).map(([k, x]) => `<button class="opc ${h.terreno === k ? 'on' : ''}" data-a="hojaTerreno" data-id="${pj.id}" data-v="${k}">${x.nombre}</button>`).join('')}</div>` : ''}
@@ -3458,6 +3466,35 @@ A.hojaTerreno = el => {
   h.conjSiempre = (h.conjSiempre || []).filter(i => !viejos.includes(i) || nuevos.includes(i));
   nuevos.forEach(i => { if (!pj.conjuros.includes(i)) { pj.conjuros.push(i); if (!h.conjSiempre.includes(i)) h.conjSiempre.push(i); } });
   guardar(); render(); toast('Terreno: ' + TERRENOS_DRUIDA[h.terreno].nombre.toLowerCase());
+};
+// ---- Idiomas de un personaje ya creado ----
+// Los que tiene como mínimo según el SRD: común + 2, los fijos de su clase, y los que da a elegir (pícaro 1; explorador 2 en el nivel 2)
+function faltanIdiomas(pj) {
+  const h = pj.hoja, c = h && CR.clases.find(x => x.id === h.clase); if (!c) return 0;
+  const min = 3 + wzIdiomasClase(c).length + nIdiomaClase(c) + (c.id === 'explorador' && (pj.nivel || 1) >= 2 ? 2 : 0);
+  return Math.max(0, min - (h.idiomas || []).length);
+}
+const avisoIdiomas = pj => { const n = faltanIdiomas(pj); return `Le falta${n > 1 ? 'n' : ''} ${n} idioma${n > 1 ? 's' : ''} por elegir.${pj.hoja.clase === 'picaro' ? ' El rasgo Jerga de ladrones da la jerga y otro idioma a elegir.' : ''}`; };
+A.editarIdiomas = el => {
+  const id = el.dataset.id;
+  abrirHoja(() => {
+    const pj = pjPorId(id); if (!pj || !pj.hoja) return null;
+    const sabe = pj.hoja.idiomas || [], otros = sabe.filter(i => ![...CR.idiomas.estandar, ...CR.idiomas.inusuales].includes(i));
+    const grupo = (t, l) => l.length ? `<p class="wz-grupo-herr">${t}</p><div class="chips">${l.map(i => `<button class="chip${sabe.includes(i) ? ' on' : ''}" data-a="idiomaPJ" data-id="${pj.id}" data-v="${esc(i)}" aria-pressed="${sabe.includes(i)}">${esc(i)}</button>`).join('')}</div>` : '';
+    return `<div class="hp-cab"><div><h3>Idiomas</h3><div class="sub">${esc(pj.nombre)} · sabe ${sabe.length}</div></div><button class="icono" data-a="cerrarHoja" aria-label="Cerrar">${ic(IC.cerrar)}</button></div>
+      ${faltanIdiomas(pj) ? `<div class="aviso"><span>${avisoIdiomas(pj)}</span></div>` : ''}
+      ${grupo('Estándar', CR.idiomas.estandar)}${grupo('Inusuales', CR.idiomas.inusuales)}${grupo('Otros', otros)}
+      <p class="nota">Toca un idioma para ponerlo o quitarlo. Se guarda solo y sale en la hoja en PDF.</p>
+      <button class="btn primario ancho" data-a="cerrarHoja">Listo</button>`;
+  });
+};
+A.idiomaPJ = el => {
+  const pj = pjPorId(el.dataset.id); if (!pj || !pj.hoja) return;
+  const h = pj.hoja, v = el.dataset.v, antes = (h.idiomas || []).join(', ');
+  h.idiomas = (h.idiomas || []).includes(v) ? h.idiomas.filter(i => i !== v) : [...(h.idiomas || []), v];
+  // Las notas se crearon con la lista de idiomas: si esa línea sigue igual, se actualiza también
+  pj.notas = (pj.notas || '').split('\n').map(l => l === 'Idiomas: ' + antes ? 'Idiomas: ' + h.idiomas.join(', ') : l).join('\n');
+  guardar(); refrescar();
 };
 // ============ Subir de nivel (fase 4) ============
 const RE_CAR = 'Fuerza|Destreza|Constitución|Inteligencia|Sabiduría|Carisma';

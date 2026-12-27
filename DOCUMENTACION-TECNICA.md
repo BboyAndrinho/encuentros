@@ -3,7 +3,7 @@
 Este documento explica cómo está programada la aplicación. Está pensado para un programador o una IA que tenga que entenderla, mantenerla o ampliarla sin haber visto antes el código.
 
 - **La guía para usuarios** está en [README.md](README.md).
-- **Versión documentada:** v39 (diciembre de 2026).
+- **Versión documentada:** v40 (diciembre de 2026).
 - **App publicada:** https://bboyandrinho.github.io/encuentros/
 
 ---
@@ -563,6 +563,7 @@ El estado se guarda en `E.borradorPJ` (`WZ()`), así que se puede dejar a medias
 - **Funciones de cada paso:** `wzPasoClase`, `wzPasoTrasfondo`, `wzPasoEspecie`, `wzPasoCaracteristicas`, `wzPasoConjuros`, etc.
 - **Validación:** `wzFalta(paso)` dice qué falta en cada paso.
 - **Características:** `wzBase` reparte las tiradas según el orden recomendado para la clase; `wzBonus` aplica el +2/+1 o +1/+1/+1 del trasfondo; `wzFinal` da el resultado.
+- **Idiomas (paso Detalles):** común + 2 estándar (`w.idiomas`) + los fijos de la clase (`wzIdiomasClase`: Jerga de ladrones, Druídico) + el que da a elegir Jerga de ladrones al pícaro, estándar o inusual (`w.idiomaClase`, `nIdiomaClase`). El explorador elige otros 2 al subir al nivel 2.
 - **Resumen:** `wzHoja()` calcula la hoja completa (CA, PG, habilidades, competencias, idiomas, equipo, conjuros…).
 - **Creación:** `A.wzCrear` crea el personaje con `pj.hoja`, convierte el equipo en inventario (`equipoAInventario`, que abre los paquetes de `PAQUETES`), rellena los espacios de conjuro y borra el borrador.
 - **Elecciones compartidas con la subida de nivel:** maestrías (`FILTRO_MAESTRIA`, `nMaestria`), invocaciones, órdenes (`ORDENES`), pericia, estilos de combate, herramientas (`HERR`) y dotes.
@@ -574,6 +575,7 @@ Muestra todo lo del personaje, con rasgos de clase hasta su nivel (`rasgosHasta`
 - **CA:** `caPJ(pj)` es el **único cálculo de la CA**. Lo usan el creador, la hoja y la subida de nivel. Tiene en cuenta armadura, escudo, Defensa sin armadura del bárbaro y del monje, Armadura de mago y `caExtra`. Si el usuario cambia la CA a mano en el perfil, la diferencia se guarda como `caExtra`.
 - **Velocidad:** `velocidadPJ` aplica las penalizaciones de la armadura.
 - **Edición:** el alineamiento, la apariencia y la historia se editan en la propia hoja (`I.hojaDato`).
+- **Idiomas:** `A.editarIdiomas` abre la lista para ponerlos o quitarlos; `faltanIdiomas(pj)` avisa si tiene menos de los que le dan las reglas.
 - **Retrato:** `C.retrato` reduce la foto a 720 px, la guarda como JPEG dentro de `pj.hoja.retrato` y la incluye en la copia de seguridad.
 - **Cabecera:** iconos de exportar PDF y de editar el perfil.
 
@@ -820,7 +822,7 @@ Los procesos largos (más de 45 s) conviene lanzarlos con `setTimeout`, guardar 
 ## 18. Publicar una versión nueva
 
 1. Haz los cambios dentro de `app/`.
-2. **Cambia `VERSION` en `sw.js`** (`encuentros-v39` → `encuentros-v40`).
+2. **Cambia `VERSION` en `sw.js`** (`encuentros-v40` → `encuentros-v41`).
 3. Haz el *commit* y súbelo a `main` del repositorio `BboyAndrinho/encuentros`.
 4. GitHub Pages lo publica en 1 o 2 minutos. Para comprobarlo, abre `https://bboyandrinho.github.io/encuentros/sw.js` y mira que muestre la versión nueva.
 5. Los móviles verán el aviso de versión nueva al volver a abrir la app con conexión.
