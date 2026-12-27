@@ -94,6 +94,21 @@
   const lista = (cid, nivel) => CONJS.filter(x => x.nivel === nivel && (x.clases || []).some(k => slug(k) === cid));
   const tirada4d6 = () => { const d = [1, 2, 3, 4].map(() => 1 + Math.floor(rnd() * 6)).sort((a, b) => a - b); return d[1] + d[2] + d[3]; };
 
+  // Usos de los atributos de especie, copiados del SRD (págs. 90-93) aparte del código de la app
+  function revisarEspecie(pj) {
+    const n = pj.nivel || 1, bc = 2 + Math.floor((n - 1) / 4), li = pj.hoja.linaje, esp = {};
+    if (pj.hoja.especie === 'draconido') { esp['Ataque de aliento'] = [bc, 'largo']; if (n >= 5) esp['Vuelo dracónico'] = [1, 'largo']; }
+    if (pj.hoja.especie === 'enano') esp['Afinidad con la piedra'] = [bc, 'largo'];
+    if (li === 'gnomo-de-los-bosques') esp['Hablar con los animales (sin espacio)'] = [bc, 'largo'];
+    if (pj.hoja.especie === 'orco') { esp['Aguante incansable'] = [1, 'largo']; esp['Descarga de adrenalina'] = [bc, 'corto']; }
+    const G = { 'abrasion-del-fuego': 'Abrasión del fuego', 'caida-de-las-colinas': 'Caída de las colinas', 'excursion-de-las-nubes': 'Excursión de las nubes', 'frio-de-la-escarcha': 'Frío de la escarcha', 'resistencia-de-la-piedra': 'Resistencia de la piedra', 'trueno-de-la-tormenta': 'Trueno de la tormenta' };
+    if (pj.hoja.especie === 'goliat') { esp[G[li]] = [bc, 'largo']; if (n >= 5) esp['Forma grande'] = [1, 'largo']; }
+    const C = { 'alto-elfo': ['Detectar magia', 'Paso brumoso'], drow: ['Fuego feérico', 'Oscuridad'], 'elfo-de-los-bosques': ['Zancada prodigiosa', 'Pasar sin rastro'], abisal: ['Rayo nauseabundo', 'Inmovilizar persona'], ctonico: ['Falsa vida', 'Rayo debilitador'], infernal: ['Reprensión infernal', 'Oscuridad'] }[li];
+    if (C) { if (n >= 3) esp[C[0] + ' (sin espacio)'] = [1, 'largo']; if (n >= 5) esp[C[1] + ' (sin espacio)'] = [1, 'largo']; }
+    const deClase = new Set((RECURSOS_CLASE[pj.hoja.clase] || []).map(d => d.clave)), hay = pj.recursos.filter(r => !deClase.has(r.clave));
+    const txt = o => JSON.stringify(Object.entries(o).sort()), real = Object.fromEntries(hay.map(r => [r.nombre, [r.max, reglaRecurso(r, pj)]]));
+    if (txt(real) !== txt(esp) || hay.length !== Object.keys(esp).length) fallo(`recursos de especie a nivel ${n}: ${txt(real)}, esperados ${txt(esp)}`);
+  }
   // ---------- Creación ----------
   function crear(cid, eid, tid, opc = {}) {
     ctx = `crear ${cid}/${eid}/${tid}`;
@@ -189,6 +204,7 @@
     if (pj.hoja.habilidades.length !== esperadas) fallo(`habilidades ${pj.hoja.habilidades.length} de ${esperadas} (${pj.hoja.habilidades.join(', ')})`);
     const nIdi = { picaro: 5, druida: 4 }[cid] || 3;
     if (pj.hoja.idiomas.length !== nIdi || new Set(pj.hoja.idiomas).size !== nIdi) fallo(`idiomas: ${pj.hoja.idiomas.join(', ')} (esperados ${nIdi})`);
+    revisarEspecie(pj);
     if (faltanIdiomas(pj)) fallo('avisa de idiomas que no faltan');
     if (pj.conjuros.length !== conjEsperados) fallo(`conjuros ${pj.conjuros.length} de ${conjEsperados}`);
     if (!(pj.ca >= 1 && pj.ca <= 21)) fallo('CA rara ' + pj.ca);
@@ -319,6 +335,7 @@
     const nuevosConj = suGrupos(pj).filter(g => !g.libro).flatMap(g => g.elegidos), nInv = (pj.hoja.invocaciones || []).length, nuevasInv = s.nInvoc.length;
     try { A.suConfirmar(); } catch (er) { fallo('suConfirmar lanza ' + er.message + ' ' + (er.stack || '').split('\n')[1]); return false; }
     if (pj.nivel !== antes.n + 1) fallo('el nivel no sube');
+    revisarEspecie(pj);
     if (pj.pgMax !== antes.pg + pgGana || pgGana < 1) fallo(`PG ${antes.pg} → ${pj.pgMax} (gana ${pgGana})`);
     for (const [k] of CARS_PJ) if (!(pj[k] >= 3 && pj[k] <= 30)) fallo(`${k} = ${pj[k]}`);
     if (new Set(pj.conjuros).size !== pj.conjuros.length) fallo('conjuros repetidos');
@@ -455,5 +472,5 @@
     limpiar();
     return { creados, subidas, errores: [...new Set(errores)].slice(0, o.max || 80), total: errores.length, avisos: [...new Set(avisos)].slice(0, 20), textos: [...problemas.values()].slice(0, o.maxTextos || 120), nTextos: problemas.size };
   }
-  window.PRUEBAS = { crear, subir, todo, toques, revisarTablas, limpiar, revisarFichas, revisarTexto, set maqueta(v) { revisarMaqueta = v; }, reiniciar() { problemas = new Map(); textoVisto.clear(); maquetaVista.clear(); errores = []; }, get errores() { return errores; }, get problemas() { return [...problemas.values()]; } };
+  window.PRUEBAS = { crear, subir, revisarEspecie, todo, toques, revisarTablas, limpiar, revisarFichas, revisarTexto, set maqueta(v) { revisarMaqueta = v; }, reiniciar() { problemas = new Map(); textoVisto.clear(); maquetaVista.clear(); errores = []; }, get errores() { return errores; }, get problemas() { return [...problemas.values()]; } };
 })();

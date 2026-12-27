@@ -3,7 +3,7 @@
 Este documento explica cómo está programada la aplicación. Está pensado para un programador o una IA que tenga que entenderla, mantenerla o ampliarla sin haber visto antes el código.
 
 - **La guía para usuarios** está en [README.md](README.md).
-- **Versión documentada:** v40 (diciembre de 2026).
+- **Versión documentada:** v41 (diciembre de 2026).
 - **App publicada:** https://bboyandrinho.github.io/encuentros/
 
 ---
@@ -174,6 +174,7 @@ Al arrancar, `app.js` prepara índices:
 Algunas tablas del SRD están directamente en el código:
 
 - `ESPACIOS_COMPLETO`, `ESPACIOS_MEDIO`, `PACTO_BRUJO`: espacios de conjuro por nivel.
+- `RECURSOS_ESPECIE`: atributos de especie con usos limitados (SRD, págs. 90–93). `recursosEspecie(pj)` da los de un personaje con hoja, según su linaje, y `recursosDe(pj)` los junta con los de clase. `ponerRecursos` los añade o actualiza. A los personajes anteriores a la v41 se los pone `completar()` una sola vez (`pj.recEspecie`).
 - `RECURSOS_CLASE`: furia, inspiración bárdica, canalizar divinidad, forma salvaje, enemigo predilecto, tomar aliento, acción súbita, indómito, hechicería innata, puntos de hechicería, recuperación arcana, puntos de concentración, imponer las manos. Cada uno lleva su máximo por nivel y cómo se recupera (`'uno'`, `'corto'` o `'largo'`).
 - `SALVACIONES_CLASE`, `PX_TABLA` (presupuesto de PX para la dificultad), `INCAPACITANTES`, `ARMADURAS`, `PAQUETES`, `HERR`, `ORDENES`, `MAESTRIA_MARCA`, `MARCAS`, entre otras.
 
@@ -219,7 +220,8 @@ Hay dos clases de personaje:
   conjuros: [idConjuro],
   espacios: { max: [9 números], usados: [9 números] },     // espaciosPJ(pj) lo crea si falta
   pacto: { max, usados, nivel },                           // Magia del pacto (brujo)
-  recursos: [ { id, clave?, nombre, max, usados, descanso } ],  // clave = id de RECURSOS_CLASE
+  recursos: [ { id, clave?, nombre, max, usados, descanso } ],  // clave = id de RECURSOS_CLASE o RECURSOS_ESPECIE
+  recEspecie /* ya se le pusieron los recursos de especie */,
   hoja: {                                   // solo en personajes completos
     clase, trasfondo, especie, linaje, aptitud, tamano, alineamiento, ordenClase,
     maestria: [nombres de armas], invocaciones, armaduras, armas,
@@ -822,7 +824,7 @@ Los procesos largos (más de 45 s) conviene lanzarlos con `setTimeout`, guardar 
 ## 18. Publicar una versión nueva
 
 1. Haz los cambios dentro de `app/`.
-2. **Cambia `VERSION` en `sw.js`** (`encuentros-v40` → `encuentros-v41`).
+2. **Cambia `VERSION` en `sw.js`** (`encuentros-v41` → `encuentros-v42`).
 3. Haz el *commit* y súbelo a `main` del repositorio `BboyAndrinho/encuentros`.
 4. GitHub Pages lo publica en 1 o 2 minutos. Para comprobarlo, abre `https://bboyandrinho.github.io/encuentros/sw.js` y mira que muestre la versión nueva.
 5. Los móviles verán el aviso de versión nueva al volver a abrir la app con conexión.

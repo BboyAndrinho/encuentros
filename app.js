@@ -131,6 +131,50 @@ const RECURSOS_CLASE = {
     { clave: 'canalizar-divinidad', nombre: 'Canalizar divinidad', desde: 3, max: n => n >= 11 ? 3 : 2, descanso: 'uno' }
   ]
 };
+// ---- Recursos de especie (SRD 5.2.1, págs. 90–93): atributos con usos limitados ----
+// Los de «bonificador por competencia» suben solos con el nivel. linaje: solo si eligió ese linaje
+const USOS_BC = 'Usos = su bonificador por competencia';
+const RECURSOS_ESPECIE = {
+  draconido: [
+    { clave: 'ataque-aliento', nombre: 'Ataque de aliento', desde: 1, max: bcDeNivel, descanso: 'largo', nota: USOS_BC },
+    { clave: 'vuelo-draconico', nombre: 'Vuelo dracónico', desde: 5, max: () => 1, descanso: 'largo' }
+  ],
+  elfo: [
+    { clave: 'linaje-nv3', conjuro: 'nivel3', nombre: 'Conjuro de linaje de nivel 3 (sin espacio)', desde: 3, max: () => 1, descanso: 'largo' },
+    { clave: 'linaje-nv5', conjuro: 'nivel5', nombre: 'Conjuro de linaje de nivel 5 (sin espacio)', desde: 5, max: () => 1, descanso: 'largo' }
+  ],
+  enano: [{ clave: 'afinidad-piedra', nombre: 'Afinidad con la piedra', desde: 1, max: bcDeNivel, descanso: 'largo', nota: USOS_BC }],
+  gnomo: [{ clave: 'linaje-gnomo', linaje: 'gnomo-de-los-bosques', nombre: 'Hablar con los animales (sin espacio)', desde: 1, max: bcDeNivel, descanso: 'largo', nota: USOS_BC }],
+  goliat: [
+    { clave: 'linaje-gigante', deLinaje: true, nombre: 'Linaje gigante', desde: 1, max: bcDeNivel, descanso: 'largo', nota: USOS_BC },
+    { clave: 'forma-grande', nombre: 'Forma grande', desde: 5, max: () => 1, descanso: 'largo' }
+  ],
+  orco: [
+    { clave: 'aguante-incansable', nombre: 'Aguante incansable', desde: 1, max: () => 1, descanso: 'largo' },
+    { clave: 'descarga-adrenalina', nombre: 'Descarga de adrenalina', desde: 1, max: bcDeNivel, descanso: 'corto', nota: USOS_BC }
+  ]
+};
+RECURSOS_ESPECIE.tiefling = RECURSOS_ESPECIE.elfo;
+// Los que tiene un personaje creado paso a paso, con el nombre de lo que eligió (p. ej. «Resistencia de la piedra»)
+function recursosEspecie(pj) {
+  const h = pj && pj.hoja; if (!h || !h.especie) return [];
+  const e = ((window.CREACION || {}).especies || []).find(x => x.id === h.especie), l = e && e.linaje && e.linaje.opciones.find(o => o.id === h.linaje);
+  return (RECURSOS_ESPECIE[h.especie] || []).filter(d => !(d.linaje && d.linaje !== h.linaje) && !(d.conjuro && !(l && l[d.conjuro])))
+    .map(d => d.conjuro ? { ...d, nombre: `${l[d.conjuro]} (sin espacio)` } : d.deLinaje && l ? { ...d, nombre: l.nombre.replace(/\s*\(.*\)$/, '') } : d);
+}
+const recursosDe = pj => [...(RECURSOS_CLASE[claseDe(pj.clase)] || []), ...recursosEspecie(pj)];
+// Añade los que le falten. Si ya lo había apuntado a mano con el mismo nombre, se aprovecha ese
+function ponerRecursos(pj, defs, soloNuevos) {
+  const n = Math.max(1, Math.min(20, pj.nivel || 1)); pj.recursos ||= [];
+  for (const d of defs) {
+    let r = pj.recursos.find(x => x.clave === d.clave);
+    if (r && soloNuevos) continue;
+    r ||= pj.recursos.find(x => !x.clave && norm(x.nombre).replace(/\s*\(.*\)$/, '').trim() === norm(d.nombre).replace(/\s*\(.*\)$/, ''));
+    if (!r) { r = { id: uid(), usados: 0 }; pj.recursos.push(r); }
+    if (!r.clave) { r.clave = d.clave; r.nombre = d.nombre; }
+    r.max = d.max(n, pj); r.reserva = !!d.reserva; r.usados = Math.min(r.usados || 0, r.max);
+  }
+}
 const RAICES_CLASE = { barbar: 'barbaro', bard: 'bardo', bruj: 'brujo', cleri: 'clerigo', druid: 'druida', explorador: 'explorador', guerrer: 'guerrero', hechicer: 'hechicero', mag: 'mago', monj: 'monje', paladin: 'paladin', picar: 'picaro' };
 // Competencia en tiradas de salvación de cada clase («Atributos básicos de…», SRD 5.2.1)
 const SALVACIONES_CLASE = {
@@ -150,7 +194,7 @@ function claseDe(clase) {
   for (const [raiz, k] of Object.entries(RAICES_CLASE)) if (w.some(x => x.startsWith(raiz))) return k;
   return null;
 }
-const defRecurso = r => r.clave && Object.values(RECURSOS_CLASE).flat().find(d => d.clave === r.clave);
+const defRecurso = r => r.clave && [...Object.values(RECURSOS_CLASE), ...Object.values(RECURSOS_ESPECIE)].flat().find(d => d.clave === r.clave);
 // Cómo se recupera un recurso: los de clase según el SRD; los personalizados, como diga el máster
 function reglaRecurso(r, pj) {
   const d = defRecurso(r);
@@ -222,6 +266,8 @@ function completar(d) {
   d.gruposEnc ||= [];
   // En el perfil, sumar el BC a la iniciativa depende solo de la dote Alerta
   for (const pj of d.personajes) pj.iniBC = !!pj.alerta;
+  // Personajes creados antes de la v41: se les ponen una vez los recursos de su especie (si luego los quitan, no vuelven solos)
+  for (const pj of d.personajes) if (pj.hoja && !pj.recEspecie) { const n = pj.nivel || 1; ponerRecursos(pj, recursosEspecie(pj).filter(x => n >= x.desde), true); pj.recEspecie = true; }
   return d;
 }
 function guardar() {
@@ -1371,14 +1417,14 @@ function htmlRecursosPJ(pj, modo) {
       <p class="nota" style="margin:4px 0 8px">Toca una bolita para gastar o recuperar. Se guarda en su perfil.</p></details>`;
   }
   const tipo = tipoLanzador(pj.clase); const clase = claseDe(pj.clase);
-  const sugerencias = (RECURSOS_CLASE[clase] || []).map(d => d.nombre);
+  const sugerencias = recursosDe(pj).map(d => d.nombre);
   return `<section class="bloque recursos-pj">
-    ${tipo || clase ? `<button class="btn ancho" data-a="rellenarEspacios" data-pj="${pj.id}">Rellenar espacios y recursos según su clase y nivel</button>
+    ${tipo || clase ? `<button class="btn ancho" data-a="rellenarEspacios" data-pj="${pj.id}">Rellenar espacios y recursos según su clase${pj.hoja ? ', especie' : ''} y nivel</button>
       <p class="nota" style="margin-top:0">Usa las tablas del SRD. Vuelve a pulsarlo cuando suba de nivel.</p>` : ''}
     <div class="bloque-cab"><h2>Espacios de conjuro</h2></div>
     ${!tipo && !ultimo && !pacto ? '<p class="nota">Si lanza conjuros, pon cuántos espacios tiene de cada nivel con + y −.</p>' : ''}
     ${filaPacto}${filasEsp}
-    <div class="bloque-cab" style="margin-top:14px"><h2>Recursos de clase</h2></div>
+    <div class="bloque-cab" style="margin-top:14px"><h2>Recursos de clase y especie</h2></div>
     <p class="nota" style="margin-top:0">Tomar aliento, Furia, Canalizar divinidad… Cada uno se recupera con el descanso que indica el SRD.</p>
     ${filasRec}
     <div class="fila-anadir"><input id="rec-nombre" list="rec-sug" placeholder="Añadir otro recurso"><datalist id="rec-sug">${sugerencias.map(n => `<option value="${esc(n)}">`).join('')}</datalist><button class="btn peq" data-a="nuevoRecPJ" data-pj="${pj.id}">${ic(IC.mas)} Añadir</button></div>
@@ -2007,30 +2053,25 @@ A.rellenarEspacios = el => {
     e.max = Array.from({ length: 9 }, (_, i) => tabla[i] || 0);
     e.usados = e.usados.map((u, i) => Math.min(u || 0, e.max[i]));
   }
-  // Recursos de su clase con los usos de su nivel (la Inspiración bárdica, según su Carisma)
-  const defs = (RECURSOS_CLASE[claseDe(pj.clase)] || []).filter(d => n >= d.desde);
-  pj.recursos ||= [];
-  for (const d of defs) {
-    let r = pj.recursos.find(x => x.clave === d.clave);
-    if (!r) { r = { id: uid(), clave: d.clave, nombre: d.nombre, max: d.max(n, pj), usados: 0 }; pj.recursos.push(r); }
-    else r.max = d.max(n, pj);
-    r.reserva = !!d.reserva; r.usados = Math.min(r.usados || 0, r.max);
-  }
+  // Recursos de su clase y su especie con los usos de su nivel (la Inspiración bárdica, según su Carisma)
+  const defs = recursosDe(pj).filter(d => n >= d.desde);
+  ponerRecursos(pj, defs);
+  if (pj.hoja) pj.recEspecie = true;
   const partes = [];
   const salv = salvacionesDeClase(pj.clase, n);
   if (salv) { pj.salvComp = salv; partes.push('Salvaciones: ' + salv.map(c => CARS[CARS_PJ.findIndex(([x]) => x === c)]).join(', ')); }
   if (tipo === 'pacto') partes.push(`Pacto: ${pj.pacto.max} espacios de nivel ${pj.pacto.nivel}`);
   else if (tipo) partes.push(`Espacios: ${(tipo === 'completo' ? ESPACIOS_COMPLETO : ESPACIOS_MEDIO)[n].join(' / ')}`);
   if (defs.length) partes.push(defs.map(d => `${d.nombre.replace(/ \(.*\)$/, '')} ${pj.recursos.find(x => x.clave === d.clave).max}`).join(', '));
-  toast(partes.length ? `Nivel ${n}: ${partes.join(' · ')}` : 'Su clase no tiene espacios ni recursos en el SRD');
+  toast(partes.length ? `Nivel ${n}: ${partes.join(' · ')}` : 'No tiene espacios ni recursos en el SRD');
   guardar(); refrescar();
 };
 A.nuevoRecPJ = el => {
   const pj = pjPorId(el.dataset.pj); const inp = $('#rec-nombre'); const nombre = inp && inp.value.trim();
   if (!pj || !nombre) return toast('Escribe el nombre del recurso');
   pj.recursos ||= [];
-  // Si es un recurso de clase conocido, la app sabe sus usos y cómo se recupera
-  const d = Object.values(RECURSOS_CLASE).flat().find(x => norm(x.nombre) === norm(nombre) || norm(x.nombre).startsWith(norm(nombre) + ' ('));
+  // Si es un recurso de clase o de su especie conocido, la app sabe sus usos y cómo se recupera
+  const d = [...Object.values(RECURSOS_CLASE).flat(), ...recursosEspecie(pj)].find(x => norm(x.nombre) === norm(nombre) || norm(x.nombre).startsWith(norm(nombre) + ' ('));
   if (d && pj.recursos.some(x => x.clave === d.clave)) return toast(`${d.nombre} ya está en su lista`);
   const n = Math.max(1, Math.min(20, pj.nivel || 1));
   pj.recursos.push(d ? { id: uid(), clave: d.clave, nombre: d.nombre, max: d.max(n, pj), usados: 0, reserva: !!d.reserva } : { id: uid(), nombre, max: 1, usados: 0, descanso: 'largo' });
@@ -3193,7 +3234,7 @@ function wzPasoResumen() {
       ${fila('Equipo', h.equipo.map(esc).join(' + '))}
       ${w.descripcion.trim() ? fila('Descripción', esc(w.descripcion)) : ''}${w.personalidad.trim() ? fila('Personalidad e historia', esc(w.personalidad)) : ''}
     </div>
-    <p class="nota">Al crearlo se rellenan también sus espacios de conjuro y recursos de clase. Todo se puede cambiar después en su perfil.</p>`;
+    <p class="nota">Al crearlo se rellenan también sus espacios de conjuro y los recursos de su clase y especie. Todo se puede cambiar después en su perfil.</p>`;
 }
 VISTAS.crear = () => {
   if (!CR) return { titulo: 'Crear personaje', atras: '#/personajes', html: '<p class="vacio">Faltan los datos de creación.</p>' };
@@ -4031,7 +4072,9 @@ A.suConfirmar = () => {
   if (p.descub) h.conjSiempre = [...(h.conjSiempre || []), ...de('nDesc')];
   if (de('mc1').length || de('mc2').length) { h.maestriaConj = [...de('mc1'), ...de('mc2')]; resumen.push('maestría sobre ' + nombresC(h.maestriaConj)); }
   if (de('car3').length) { h.caracteristicos = de('car3'); resumen.push('conjuros característicos: ' + nombresC(h.caracteristicos)); }
-  if (p.auto.length) { const ids = p.auto.map(a => a.id); pj.conjuros.push(...ids); h.conjSiempre = [...new Set([...(h.conjSiempre || []), ...ids])]; resumen.push('siempre preparados: ' + nombresC(ids)); }
+  // Se mira ahora y no en el plan: al cambiar un conjuro (p. ej. el de Iniciado en la magia) pudo quitarse uno que su clase da siempre
+  const auto = conjSiempre(p.c.id, p.n, h).filter(x => !pj.conjuros.includes(x.id));
+  if (auto.length) { const ids = auto.map(a => a.id); pj.conjuros.push(...ids); h.conjSiempre = [...new Set([...(h.conjSiempre || []), ...ids])]; resumen.push('siempre preparados: ' + nombresC(ids)); }
   // CA con lo que lleva puesto, ya con las características, el nivel y las dotes nuevas
   pj.ca = caPJ(pj).total;
   if (pj.ca !== caAntes) resumen.push(`CA ${caAntes} → ${pj.ca}`);

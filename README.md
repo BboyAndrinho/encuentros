@@ -101,6 +101,8 @@ Al tocar un personaje creado paso a paso se abre su **hoja completa**: caracter�
 
 En el perfil de cada personaje están sus **conjuros**, sus **espacios de conjuro** y sus **recursos de clase** (Furia, Inspiración bárdica, Canalizar divinidad, Enemigo predilecto, Puntos de concentración…).
 
+También están los **rasgos de especie con usos limitados**, que se ponen solos en los personajes creados paso a paso: el Linaje gigante del goliat (por ejemplo, Resistencia de la piedra), el Ataque de aliento del dracónido, la Afinidad con la piedra del enano, el Aguante incansable y la Descarga de adrenalina del orco, y los conjuros de linaje de elfos, gnomos de los bosques y tieflings. Los que dependen del bonificador por competencia suben solos con el nivel. Todos salen en el cuadro «Recursos» del PDF.
+
 Cada bolita es un uso: tócala para gastarlo o recuperarlo. Lo gastado se guarda en el personaje, así que vale para todos los encuentros.
 
 ### Descansos
