@@ -242,15 +242,24 @@
     const pr = norm(a.propiedades);
     return (/liger/.test(m[1]) && /liger/.test(pr)) || (/sutil/.test(m[1]) && /sutil/.test(pr));
   }
+  // Arma del SRD que hay en un objeto del inventario, en singular o plural («Hachas de mano», «Espadas cortas», «Hoces»)
+  // y con lo que se le haya añadido detrás («Daga +1», «Espada larga de plata»). Devuelve [arma, nombre para mostrar]
+  function armaDe(nombre) {
+    const pal = String(nombre).trim().split(/\s+/), np = pal.map(norm);
+    const plural = (p, s) => p === s + 's' || p === s + 'es' || (/z$/.test(s) && p === s.slice(0, -1) + 'ces');
+    const casa = x => norm(x.nombre).split(' ').every((s, i) => np[i] === s || plural(np[i], s));
+    const a = (CR.armas || []).filter(casa).sort((x, y) => y.nombre.length - x.nombre.length)[0]; if (!a) return null;
+    const s = norm(a.nombre).split(' '), varias = s.some((p, i) => np[i] !== p);
+    return [a, varias ? [a.nombre, ...pal.slice(s.length)].join(' ') : nombre];
+  }
   function ataquesPJ(pj) {
     const h = inventarioPJ(pj), c = clasePJ(pj), n = pj.nivel || 1, bc = bcDeNivel(n), md = k => modDe(pj[k] ?? 10), out = [];
     const dotes = (h.dotes || []).map(x => x.id), arm = ARMADURAS.find(a => a.id === h.armadura), monje = c.id === 'monje' && !arm && !h.escudo;
     const dadoMonje = n >= 17 ? 12 : n >= 11 ? 10 : n >= 5 ? 8 : 6;
     const fmt = (dado, mod) => dado + (mod ? (mod > 0 ? '+' : '−') + Math.abs(mod) : '');
     for (const it of h.inventario) {
-      // El nombre del arma, con lo que se le haya añadido detrás («Daga +1», «Espada larga de plata»)
-      const ni = norm(it.n).trim(), a = (CR.armas || []).filter(x => ni === norm(x.nombre) || ni === norm(x.nombre) + 's' || ni.startsWith(norm(x.nombre) + ' ')).sort((x, y) => y.nombre.length - x.nombre.length)[0]; if (!a) continue;
-      const mas = +(ni.match(/\+\s?([123])\b/) || [0, 0])[1];
+      const [a, nombre] = armaDe(it.n) || []; if (!a) continue;
+      const mas = +(it.n.match(/\+\s?([123])\b/) || [0, 0])[1];
       const pr = norm(a.propiedades), sutil = /sutil/.test(pr);
       const deMonje = monje && a.tipo === 'cac' && (a.categoria === 'sencilla' || /liger/.test(pr));
       const mod = sutil || deMonje ? Math.max(md('fue'), md('des')) : a.tipo === 'distancia' ? md('des') : md('fue');
@@ -263,7 +272,7 @@
       if ((h.maestria || []).includes(a.nombre)) notas.push('Maestría: ' + a.maestria);
       if (/pesad/.test(pr) && (pj[a.tipo === 'cac' ? 'fue' : 'des'] ?? 10) < 13) notas.push('desventaja (' + (a.tipo === 'cac' ? 'Fue' : 'Des') + ' < 13)');
       if (!comp) notas.push('sin competencia');
-      out.push({ nombre: (ni === norm(a.nombre) + 's' ? a.nombre : it.n) + (it.c > 1 ? ` (${it.c})` : ''), bono: signo(bono), dano: `${fmt(dado, mod + mas)} ${tipo.join(' ')}`, notas: notas.join(' · '),
+      out.push({ nombre: nombre + (it.c > 1 ? ` (${it.c})` : ''), bono: signo(bono), dano: `${fmt(dado, mod + mas)} ${tipo.join(' ')}`, notas: notas.join(' · '),
         arma: a, comp, maestria: (h.maestria || []).includes(a.nombre), modCar: mod, cdMaestria: 8 + mod + bc, tipoDano: tipo.join(' ') });
     }
     const modD = monje ? Math.max(md('fue'), md('des')) : md('fue');

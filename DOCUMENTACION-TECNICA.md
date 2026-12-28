@@ -3,7 +3,7 @@
 Este documento explica cómo está programada la aplicación. Está pensado para un programador o una IA que tenga que entenderla, mantenerla o ampliarla sin haber visto antes el código.
 
 - **La guía para usuarios** está en [README.md](README.md).
-- **Versión documentada:** v43 (diciembre de 2026).
+- **Versión documentada:** v44 (diciembre de 2026).
 - **App publicada:** https://bboyandrinho.github.io/encuentros/
 
 ---
@@ -516,7 +516,7 @@ Las etiquetas de estados del SRD, de maestrías y de marcas son botones (`A.verM
 
 ### 8.8 Maestrías de armas
 
-- `htmlArmasPJ(pj, pid)` lista las armas del jugador con `ataquesPJ(pj)` (de `hoja-pdf.js`), que devuelve el ataque, el daño, la maestría, si el personaje la domina y la CD de la maestría (8 + modificador + BC).
+- `htmlArmasPJ(pj, pid)` lista las armas del jugador con `ataquesPJ(pj)` (de `hoja-pdf.js`), que devuelve el ataque, el daño, la maestría, si el personaje la domina y la CD de la maestría (8 + modificador + BC). Las armas se reconocen por el nombre del objeto del inventario con `armaDe(nombre)`: en singular o plural («Hachas de mano») y con añadidos detrás («Daga +1»).
 - Tocar la maestría muestra su texto del SRD.
 - Para Debilitar, Molestar y Ralentizar (`MAESTRIA_MARCA`), `A.maestriaMarcar` / `A.maestriaOk` ponen en el objetivo un estado temporal con `maestria: id`, `origen` = atacante y contador en el turno del atacante. Cada atacante solo tiene una marca de cada maestría: una nueva sustituye a la anterior.
 - Derribar pone el estado Derribado.
@@ -817,6 +817,7 @@ Se cargan en la consola de la app con:
 | `prueba-hoja.js` | — | Personajes de prueba para la hoja y el PDF. |
 | `prueba-maestrias.js` | `PRUEBA_MAESTRIAS.todo()` | Tabla de armas y maestrías contra el SRD, maestrías por clase y escenarios de duración en combate. |
 | `prueba-combate.js` | `PRUEBA_COMBATE.todo({ combates, acciones, semilla, dirigidas })` | Pruebas dirigidas (nombres, CA, marcas) y una simulación aleatoria con semilla de combates completos: daño, curación, estados, maestrías, marcas, renombrar, concentración, derrotados, quitar, refuerzos y deshacer. Después de cada acción comprueba invariantes y, a veces, deshace y compara que todo vuelva a quedar igual. |
+| `prueba-armas.js` | `PRUEBA_ARMAS()` | Todas las armas del inventario (singular, plural, «+1», «de plata») y las de los equipos iniciales salen en los ataques. |
 | `prueba-grupos.js` | `PRUEBA_GRUPOS.todo({ pasos, semilla })` | Jugadores compartidos en un grupo de encuentros: pruebas dirigidas (daño, estados, deshacer, curar desde el grupo, encuentros que entran y salen, duplicar, restablecer, descansos, datos antiguos) y una simulación al azar que comprueba tras cada paso que cada jugador está igual en todo el grupo. |
 
 Los procesos largos (más de 45 s) conviene lanzarlos con `setTimeout`, guardar el resultado en `window` y consultarlo después. Al terminar, deja el almacenamiento limpio (`localStorage.clear()`) y restaura `herramientas/salida/datos-prueba.json` a una copia vacía.
@@ -824,7 +825,7 @@ Los procesos largos (más de 45 s) conviene lanzarlos con `setTimeout`, guardar 
 ## 18. Publicar una versión nueva
 
 1. Haz los cambios dentro de `app/`.
-2. **Cambia `VERSION` en `sw.js`** (`encuentros-v43` → `encuentros-v44`).
+2. **Cambia `VERSION` en `sw.js`** (`encuentros-v44` → `encuentros-v45`).
 3. Haz el *commit* y súbelo a `main` del repositorio `BboyAndrinho/encuentros`.
 4. GitHub Pages lo publica en 1 o 2 minutos. Para comprobarlo, abre `https://bboyandrinho.github.io/encuentros/sw.js` y mira que muestre la versión nueva.
 5. Los móviles verán el aviso de versión nueva al volver a abrir la app con conexión.
