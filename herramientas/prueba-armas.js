@@ -36,6 +36,12 @@ window.PRUEBA_ARMAS = () => {
   // La misma arma apuntada en singular y en plural sale una sola vez; con «+1» es otra distinta
   casos++; const dag = ataquesPJ(pjCon('guerrero', ['Daga', 'Dagas', 'Daga +1'].map((n, i) => ({ id: 'd' + i, n, c: 2, de: '' })))).filter(x => x.arma).map(x => x.nombre).join();
   if (dag !== 'Daga,Daga +1') errores.push('Dagas repetidas: ' + dag);
+  // Las armas con maestría salen siempre, una vez, las lleve o no
+  for (const [inv, esp] of [[[], 'Hacha a dos manos,Hacha de mano'], [['Hachas de mano'], 'Hacha de mano,Hacha a dos manos'], [['Hacha de mano +1', 'Lanza'], 'Hacha de mano +1,Lanza,Hacha a dos manos']]) {
+    casos++; const r = ataquesPJ(pjCon('barbaro', inv.map((n, i) => ({ id: 'm' + i, n, c: 1, de: '' })), ['Hacha a dos manos', 'Hacha de mano'])).filter(x => x.arma);
+    if (r.map(x => x.nombre).join() !== esp) errores.push(`Con maestría y llevando ${inv.join(', ') || 'nada'}: ${r.map(x => x.nombre).join()}`);
+    if (r.some(x => x.maestria !== /hacha/i.test(x.nombre))) errores.push('maestría mal marcada: ' + inv.join());
+  }
   // Lo que no es un arma no debe salir
   for (const n of ['Flechas', 'Aljaba', 'Paquete de explorador', 'Cuerda', 'Hacha', 'Raciones (1 día)', 'Libro de conjuros', 'Mochila', 'Herramientas de ladrón', 'Canalizador druídico (bastón)', 'Virotes', 'Escudo']) {
     casos++; const r = armas('guerrero', n, 1); if (r.length) errores.push(`«${n}» sale como ${r[0].arma.nombre}`);

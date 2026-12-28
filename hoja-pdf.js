@@ -257,7 +257,9 @@
     const dotes = (h.dotes || []).map(x => x.id), arm = ARMADURAS.find(a => a.id === h.armadura), monje = c.id === 'monje' && !arm && !h.escudo;
     const dadoMonje = n >= 17 ? 12 : n >= 11 ? 10 : n >= 5 ? 8 : 6;
     const fmt = (dado, mod) => dado + (mod ? (mod > 0 ? '+' : '−') + Math.abs(mod) : '');
-    for (const it of h.inventario) {
+    // Las armas con maestría salen siempre, aunque ahora no lleve ninguna (se le han gastado o aún no las ha comprado)
+    const lleva = new Set(h.inventario.map(it => (armaDe(it.n) || [{}])[0].nombre));
+    for (const it of [...h.inventario, ...(h.maestria || []).filter(x => !lleva.has(x)).map(n => ({ n }))]) {
       // Sin la cantidad: cuántas le quedan se ve en el equipo. Si está apuntada dos veces («Daga» y «Dagas»), sale una
       const [a, nombre] = armaDe(it.n) || []; if (!a || out.some(x => norm(x.nombre) === norm(nombre))) continue;
       const mas = +(it.n.match(/\+\s?([123])\b/) || [0, 0])[1];

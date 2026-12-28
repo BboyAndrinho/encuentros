@@ -190,6 +190,8 @@ Toca el nombre de cualquier estado o efecto en una carta para leer qué hace.
 
 En la ficha de un jugador salen sus armas con el bonificador de ataque, el daño y la **maestría** (si la domina).
 
+Las armas que domina salen siempre, aunque ahora no lleve ninguna. Cuántas le quedan se ve en su equipo.
+
 - Toca la maestría para leer qué hace según el SRD.
 - **Debilitar, Molestar y Ralentizar:** con **Marcarlo en la criatura a la que acierte** eliges al enemigo, que queda marcado hasta el turno siguiente del atacante.
 - **Derribar:** si el enemigo falla la salvación, con un toque queda **derribado**.
