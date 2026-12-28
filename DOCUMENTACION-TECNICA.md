@@ -3,7 +3,7 @@
 Este documento explica cómo está programada la aplicación. Está pensado para un programador o una IA que tenga que entenderla, mantenerla o ampliarla sin haber visto antes el código.
 
 - **La guía para usuarios** está en [README.md](README.md).
-- **Versión documentada:** v46 (diciembre de 2026).
+- **Versión documentada:** v47 (diciembre de 2026).
 - **App publicada:** https://bboyandrinho.github.io/encuentros/
 
 ---
@@ -516,7 +516,7 @@ Las etiquetas de estados del SRD, de maestrías y de marcas son botones (`A.verM
 
 ### 8.8 Maestrías de armas
 
-- `htmlArmasPJ(pj, pid)` lista las armas del jugador con `ataquesPJ(pj)` (de `hoja-pdf.js`), que devuelve el ataque, el daño, la maestría, si el personaje la domina y la CD de la maestría (8 + modificador + BC). Las armas se reconocen por el nombre del objeto del inventario con `armaDe(nombre)`: en singular o plural («Hachas de mano») y con añadidos detrás («Daga +1»). La cantidad no se pone en los ataques (decisión del autor): solo se ve en el equipo. Las armas de `hoja.maestria` salen siempre, aunque no estén en el inventario.
+- `htmlArmasPJ(pj, pid)` lista las armas del jugador con `ataquesPJ(pj)` (de `hoja-pdf.js`), que devuelve el ataque, el daño, la maestría, si el personaje la domina y la CD de la maestría (8 + modificador + BC). Las armas se reconocen por el nombre del objeto del inventario con `armaDe(nombre)`: en singular o plural («Hachas de mano») y con añadidos detrás («Daga +1»). La cantidad no se pone en los ataques (decisión del autor): solo se ve en el equipo. Las armas de `hoja.maestria` salen siempre, aunque no estén en el inventario. Las notas de cada arma dicen siempre «Maestría: X» o «Sin maestría».
 - Tocar la maestría muestra su texto del SRD.
 - Para Debilitar, Molestar y Ralentizar (`MAESTRIA_MARCA`), `A.maestriaMarcar` / `A.maestriaOk` ponen en el objetivo un estado temporal con `maestria: id`, `origen` = atacante y contador en el turno del atacante. Cada atacante solo tiene una marca de cada maestría: una nueva sustituye a la anterior.
 - Derribar pone el estado Derribado.
@@ -825,7 +825,7 @@ Los procesos largos (más de 45 s) conviene lanzarlos con `setTimeout`, guardar 
 ## 18. Publicar una versión nueva
 
 1. Haz los cambios dentro de `app/`.
-2. **Cambia `VERSION` en `sw.js`** (`encuentros-v46` → `encuentros-v47`).
+2. **Cambia `VERSION` en `sw.js`** (`encuentros-v47` → `encuentros-v48`).
 3. Haz el *commit* y súbelo a `main` del repositorio `BboyAndrinho/encuentros`.
 4. GitHub Pages lo publica en 1 o 2 minutos. Para comprobarlo, abre `https://bboyandrinho.github.io/encuentros/sw.js` y mira que muestre la versión nueva.
 5. Los móviles verán el aviso de versión nueva al volver a abrir la app con conexión.

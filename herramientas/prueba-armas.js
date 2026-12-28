@@ -40,7 +40,7 @@ window.PRUEBA_ARMAS = () => {
   for (const [inv, esp] of [[[], 'Hacha a dos manos,Hacha de mano'], [['Hachas de mano'], 'Hacha de mano,Hacha a dos manos'], [['Hacha de mano +1', 'Lanza'], 'Hacha de mano +1,Lanza,Hacha a dos manos']]) {
     casos++; const r = ataquesPJ(pjCon('barbaro', inv.map((n, i) => ({ id: 'm' + i, n, c: 1, de: '' })), ['Hacha a dos manos', 'Hacha de mano'])).filter(x => x.arma);
     if (r.map(x => x.nombre).join() !== esp) errores.push(`Con maestría y llevando ${inv.join(', ') || 'nada'}: ${r.map(x => x.nombre).join()}`);
-    if (r.some(x => x.maestria !== /hacha/i.test(x.nombre))) errores.push('maestría mal marcada: ' + inv.join());
+    if (r.some(x => x.maestria !== /hacha/i.test(x.nombre) || x.notas.includes('Maestría: ' + x.arma.maestria) !== x.maestria || /Sin maestría/.test(x.notas) === x.maestria)) errores.push('maestría mal marcada: ' + inv.join());
   }
   // Lo que no es un arma no debe salir
   for (const n of ['Flechas', 'Aljaba', 'Paquete de explorador', 'Cuerda', 'Hacha', 'Raciones (1 día)', 'Libro de conjuros', 'Mochila', 'Herramientas de ladrón', 'Canalizador druídico (bastón)', 'Virotes', 'Escudo']) {

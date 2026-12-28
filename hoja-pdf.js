@@ -272,7 +272,7 @@
       if (deMonje && +(dado.split('d')[1] || 0) < dadoMonje) dado = '1d' + dadoMonje;
       const notas = [];
       if (a.propiedades && a.propiedades !== '—') notas.push(cas(a.propiedades.replace('alcance ', '').replace(/([\d,]+)\/(\d+)/, '$1/$2 m')));
-      if ((h.maestria || []).includes(a.nombre)) notas.push('Maestría: ' + a.maestria);
+      notas.push((h.maestria || []).includes(a.nombre) ? 'Maestría: ' + a.maestria : 'Sin maestría');
       if (/pesad/.test(pr) && (pj[a.tipo === 'cac' ? 'fue' : 'des'] ?? 10) < 13) notas.push('desventaja (' + (a.tipo === 'cac' ? 'Fue' : 'Des') + ' < 13)');
       if (!comp) notas.push('sin competencia');
       out.push({ nombre, bono: signo(bono), dano: `${fmt(dado, mod + mas)} ${tipo.join(' ')}`, notas: notas.join(' · '),
@@ -379,7 +379,12 @@
       const y = yA + 28 + i * hf; d.linea(X2 + 5, y, X2 + A2 - 5, y, { g: .4, color: COL.linea });
       const a = ats[i]; if (!a) continue; const by = y + hf / 2 + 2.8;
       d.texto(a.nombre, X2 + 6, by, { tam: 8, neg: true, max: 88 }); d.texto(a.bono, X2 + 98, by, { tam: 8, max: 34 }); d.texto(a.dano, X2 + 136, by, { tam: 7.6, max: 78 });
-      let tn = 5.8, ln; do { ln = partir(palabras([T(a.notas)], tn), 126, tn); tn -= .2; } while (ln.length > 2 && tn > 4.4); tn += .2;
+      // Armas: propiedades en la primera línea y, en la segunda, si tiene maestría. Si no cabe así, todo seguido
+      const im = a.arma ? a.notas.search(/(Sin maestría|Maestría: )/) : -1, mt = im < 0 ? '' : a.notas.slice(im).split(' · ')[0];
+      const trozos = im < 0 ? [[T(a.notas)]] : [im && [T(a.notas.slice(0, im).replace(/ · $/, ''))], [N(mt), T(a.notas.slice(im + mt.length))]].filter(Boolean);
+      const enLineas = (ps, tam) => ps.flatMap(p => partir(palabras(p, tam), 126, tam));
+      let tn = 5.8, ln; do { ln = enLineas(trozos, tn); tn -= .2; } while (ln.length > 2 && tn > 4.6); tn += .2;
+      if (ln.length > 2) { tn = 5; do { ln = enLineas([trozos.flatMap((p, k) => k ? [T(' · '), ...p] : p)], tn); tn -= .2; } while (ln.length > 2 && tn > 3.8); tn += .2; }
       ln.slice(0, 2).forEach((li, k) => pintarLinea(d, li, X2 + 218, y + hf / 2 + (ln.length > 1 ? (k ? tn : -.6) : 2), tn, COL.suave));
     }
     [95, 133, 215].forEach(x => d.linea(X2 + x, yA + 18, X2 + x, yA + hA - 4, { g: .3, color: COL.linea }));
