@@ -23,7 +23,7 @@ window.PRUEBA_ARMAS = () => {
     casos++;
     const r = armas('guerrero', nombre, c, [arma.nombre]);
     if (r.length !== 1 || r[0].arma !== arma) { errores.push(`«${nombre}» → ${r.map(x => x.arma.nombre).join(', ') || 'no sale'} (esperada ${arma.nombre})`); return; }
-    if (r[0].nombre !== verNombre + (c > 1 ? ` (${c})` : '')) errores.push(`«${nombre}» se muestra como «${r[0].nombre}»`);
+    if (r[0].nombre !== verNombre) errores.push(`«${nombre}» se muestra como «${r[0].nombre}»`);
     if (!r[0].maestria) errores.push(`«${nombre}» sin su maestría`);
     if (mas && r[0].bono !== armas('guerrero', arma.nombre, 1, [])[0].bono.replace(/\d+/, x => +x + mas)) errores.push(`«${nombre}» con ataque ${r[0].bono}`);
   };
@@ -33,6 +33,9 @@ window.PRUEBA_ARMAS = () => {
     const P = p[0].toUpperCase() + p.slice(1);
     revisar(P, 4, a, a.nombre); revisar(P + ' +2', 2, a, a.nombre + ' +2', 2);
   }
+  // La misma arma apuntada en singular y en plural sale una sola vez; con «+1» es otra distinta
+  casos++; const dag = ataquesPJ(pjCon('guerrero', ['Daga', 'Dagas', 'Daga +1'].map((n, i) => ({ id: 'd' + i, n, c: 2, de: '' })))).filter(x => x.arma).map(x => x.nombre).join();
+  if (dag !== 'Daga,Daga +1') errores.push('Dagas repetidas: ' + dag);
   // Lo que no es un arma no debe salir
   for (const n of ['Flechas', 'Aljaba', 'Paquete de explorador', 'Cuerda', 'Hacha', 'Raciones (1 día)', 'Libro de conjuros', 'Mochila', 'Herramientas de ladrón', 'Canalizador druídico (bastón)', 'Virotes', 'Escudo']) {
     casos++; const r = armas('guerrero', n, 1); if (r.length) errores.push(`«${n}» sale como ${r[0].arma.nombre}`);

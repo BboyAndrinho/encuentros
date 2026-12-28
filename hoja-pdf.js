@@ -258,7 +258,8 @@
     const dadoMonje = n >= 17 ? 12 : n >= 11 ? 10 : n >= 5 ? 8 : 6;
     const fmt = (dado, mod) => dado + (mod ? (mod > 0 ? '+' : '−') + Math.abs(mod) : '');
     for (const it of h.inventario) {
-      const [a, nombre] = armaDe(it.n) || []; if (!a) continue;
+      // Sin la cantidad: cuántas le quedan se ve en el equipo. Si está apuntada dos veces («Daga» y «Dagas»), sale una
+      const [a, nombre] = armaDe(it.n) || []; if (!a || out.some(x => norm(x.nombre) === norm(nombre))) continue;
       const mas = +(it.n.match(/\+\s?([123])\b/) || [0, 0])[1];
       const pr = norm(a.propiedades), sutil = /sutil/.test(pr);
       const deMonje = monje && a.tipo === 'cac' && (a.categoria === 'sencilla' || /liger/.test(pr));
@@ -272,7 +273,7 @@
       if ((h.maestria || []).includes(a.nombre)) notas.push('Maestría: ' + a.maestria);
       if (/pesad/.test(pr) && (pj[a.tipo === 'cac' ? 'fue' : 'des'] ?? 10) < 13) notas.push('desventaja (' + (a.tipo === 'cac' ? 'Fue' : 'Des') + ' < 13)');
       if (!comp) notas.push('sin competencia');
-      out.push({ nombre: nombre + (it.c > 1 ? ` (${it.c})` : ''), bono: signo(bono), dano: `${fmt(dado, mod + mas)} ${tipo.join(' ')}`, notas: notas.join(' · '),
+      out.push({ nombre, bono: signo(bono), dano: `${fmt(dado, mod + mas)} ${tipo.join(' ')}`, notas: notas.join(' · '),
         arma: a, comp, maestria: (h.maestria || []).includes(a.nombre), modCar: mod, cdMaestria: 8 + mod + bc, tipoDano: tipo.join(' ') });
     }
     const modD = monje ? Math.max(md('fue'), md('des')) : md('fue');
